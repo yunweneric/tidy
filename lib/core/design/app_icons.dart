@@ -23,6 +23,7 @@ class AppIcons {
   static const IconData protection = HugeIcons.strokeRoundedShield01;
   static const IconData performance = HugeIcons.strokeRoundedDashboardSpeed01;
   static const IconData applications = HugeIcons.strokeRoundedDashboardSquare01;
+  static const IconData slim = HugeIcons.strokeRoundedFeather;
   static const IconData clutter = HugeIcons.strokeRoundedFolderLibrary;
   static const IconData spaceLens = HugeIcons.strokeRoundedChartRing;
   static const IconData allTools = HugeIcons.strokeRoundedTools;

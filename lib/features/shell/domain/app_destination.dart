@@ -239,7 +239,7 @@ enum AppDestination {
   slim(
     path: '/slim',
     label: 'Slim',
-    icon: AppIcons.applications,
+    icon: AppIcons.slim,
     group: NavGroup.primary,
     blurb: 'Remove the Intel code your apps carry but this Mac never runs.',
     tone: ModuleTone.applications,

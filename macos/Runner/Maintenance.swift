@@ -158,9 +158,11 @@ enum Maintenance {
   static func run(id: String) -> [String: Any] {
     switch id {
     case "rebuildLaunchServices":
-      let status = Shell.run(lsregister, [
-        "-kill", "-r", "-domain", "local", "-domain", "system", "-domain", "user",
-      ])
+      // `-kill` is gone from recent macOS (it now exits 1 and does nothing),
+      // and `-domain` with it. Dropping stale records, then forcing every app
+      // to re-register, is what the old reset amounted to.
+      _ = Shell.run(lsregister, ["-gc"])
+      let status = Shell.run(lsregister, ["-r", "-f", "-apps", "local,system,user"])
       return status == 0
         ? done("Rebuilt. The “Open With” menu should stop showing duplicates.")
         : failed("The rebuild did not finish (error \(status)).")
