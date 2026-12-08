@@ -8,24 +8,66 @@ import 'package:tidy/features/space_lens/data/models/space_level.dart';
 
 /// Where the map can be started from.
 ///
-/// Two, and deliberately not the boot volume. `/` walks `/System` — ten
-/// gigabytes of read-only OS nobody may remove — and descends into `/Volumes`,
-/// where an attached backup drive turns a folder map into a twenty-minute
-/// stall. Both roots below are places where finding something big is also
-/// permission to do something about it, which is the only reason to draw the
-/// map at all. Anything else is one drill-down away.
-enum SpaceRoot {
-  home('Home'),
-  applications('Applications');
+/// Home and Applications, plus each external drive that is mounted — Mole's
+/// `analyze /Volumes`. Deliberately not the boot volume: `/` walks `/System`,
+/// ten gigabytes of read-only OS nobody may remove, and descends into
+/// `/Volumes`, where an attached backup drive turns a folder map into a
+/// twenty-minute stall. A drive is offered on its own, as a choice the user
+/// makes knowing what is on it.
+class SpaceRoot {
+  const SpaceRoot._(this.label, this.path, {this.volume = false});
 
-  const SpaceRoot(this.label);
+  static final SpaceRoot home = SpaceRoot._(
+    'Home',
+    Platform.environment['HOME'],
+  );
+  static const SpaceRoot applications = SpaceRoot._(
+    'Applications',
+    '/Applications',
+  );
 
   final String label;
+  final String? path;
 
-  String? get path => switch (this) {
-    SpaceRoot.home => Platform.environment['HOME'],
-    SpaceRoot.applications => '/Applications',
-  };
+  /// A mounted drive under `/Volumes`.
+  final bool volume;
+
+  /// Home, Applications, then every mounted drive by name.
+  ///
+  /// Read from the mount table rather than by listing `/Volumes`: that folder
+  /// also holds a link back to the startup disk and system volumes macOS
+  /// hides from Finder (`Recovery`, mounted `nobrowse`). Only what Finder
+  /// shows as a drive is offered.
+  static List<SpaceRoot> available() {
+    final drives = <SpaceRoot>[];
+    try {
+      final result = Process.runSync('/sbin/mount', const []);
+      // `/dev/disk10s1 on /Volumes/TIDYTEST (ntfs, local, read-only, …)`
+      final line = RegExp(r'^\S+ on (/Volumes/.+) \(([^)]*)\)$');
+      for (final raw in (result.stdout as String).split('\n')) {
+        final match = line.firstMatch(raw);
+        if (match == null) continue;
+        final options = match.group(2)!.split(', ');
+        if (options.contains('nobrowse')) continue;
+        final path = match.group(1)!;
+        drives.add(
+          SpaceRoot._(path.substring('/Volumes/'.length), path, volume: true),
+        );
+      }
+    } on Object catch (e) {
+      AppLog.platform.failed('list mounted drives', e);
+    }
+    drives.sort(
+      (a, b) => a.label.toLowerCase().compareTo(b.label.toLowerCase()),
+    );
+    return [home, applications, ...drives];
+  }
+
+  @override
+  bool operator ==(Object other) => other is SpaceRoot && other.path == path;
+
+  @override
+  int get hashCode => path.hashCode;
 }
 
 /// Measures one folder at a time, and remembers what it measured.

@@ -1,4 +1,6 @@
 import 'package:get_it/get_it.dart';
+import 'package:tidy/core/scanning/domain/protected_paths.dart';
+import 'package:tidy/features/ntfs/logic/ntfs_bloc.dart';
 import 'package:tidy/features/menubar/data/services/menu_bar_service.dart';
 import 'package:tidy/core/platform/app_data_access_service.dart';
 import 'package:tidy/core/platform/full_disk_access_service.dart';
@@ -20,6 +22,8 @@ import 'package:tidy/features/clutter/data/clutter_module.dart';
 import 'package:tidy/features/clutter/data/downloads_scan_module.dart';
 import 'package:tidy/features/clutter/data/duplicates_scan_module.dart';
 import 'package:tidy/features/clutter/data/large_and_old_scan_module.dart';
+import 'package:tidy/features/installers/data/installer_scan_module.dart';
+import 'package:tidy/features/purge/data/purge_scan_module.dart';
 import 'package:tidy/features/clipboard/data/services/clipboard_service.dart';
 import 'package:tidy/features/network/data/services/network_service.dart';
 import 'package:tidy/core/services/launch_items_service.dart';
@@ -110,6 +114,20 @@ Future<void> setUpLocator({required bool includeUi}) async {
     ),
   );
 
+  // ─── Purge and Installers ────────────────────────────────────────────────
+  // Mole's `purge` and `installer`, as pages. Purge reads its project folders
+  // from settings at scan time, so changing them needs no restart.
+  locator.registerLazySingleton<PurgeScanModule>(
+    () => PurgeScanModule(
+      roots:
+          () =>
+              locator.isRegistered<AppSettings>()
+                  ? locator<AppSettings>().purgeRoots
+                  : const [],
+    ),
+  );
+  locator.registerLazySingleton<InstallerScanModule>(InstallerScanModule.new);
+
   // ─── Performance ─────────────────────────────────────────────────────────
   // Singletons rather than per-page instances: each holds an icon cache, and
   // rebuilding that every time the user switches tabs is visible.
@@ -160,6 +178,10 @@ Future<void> setUpLocator({required bool includeUi}) async {
     final settings = await AppSettings.load();
     locator.registerSingleton<AppSettings>(settings);
 
+    // Every scan reads the protected list through this, at scan time, so a
+    // change in Settings applies to the next scan without a restart.
+    ProtectedPaths.source = () => settings.protectedPaths;
+
     // `includeUi` only, because it needs settings — it has to remember whether
     // macOS has already put its dialog on screen, which TCC will not say and
     // which cannot be found out without asking. The popover never asks for a
@@ -189,6 +211,12 @@ Future<void> setUpLocator({required bool includeUi}) async {
     );
 
     locator.registerLazySingleton<MenuBarService>(MenuBarService.new);
+
+    // ─── NTFS drives ───────────────────────────────────────────────────────
+    // One for the app, started by `TidyApp`: auto-mount has to keep working
+    // with the window closed. Main engine only — the channel it talks to is
+    // registered on the main window, not the popover.
+    locator.registerLazySingleton<NtfsBloc>(() => NtfsBloc(settings: settings));
 
     // One owner for the samplers. Both engines could run them and both would
     // write the same minute, so the popover — which has no `includeUi` — does

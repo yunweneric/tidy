@@ -61,6 +61,33 @@ class MaintenanceService {
     return result;
   }
 
+  /// Runs [tasks] in one go — Mole's `optimize`. The administrator tasks
+  /// among them share a single password prompt.
+  Future<List<MaintenanceResult>> runAll(List<MaintenanceTask> tasks) async {
+    final startedAt = DateTime.now();
+    final raw = await PerformanceBridge.runMaintenanceTasks([
+      for (final task in tasks) task.id,
+    ]);
+    final byId = {for (final entry in raw) entry['id'] as String?: entry};
+
+    return [
+      for (final task in tasks)
+        () {
+          final entry = byId[task.id];
+          final result = MaintenanceResult(
+            taskId: task.id,
+            ok: entry?['ok'] as bool? ?? false,
+            message:
+                entry?['message'] as String? ??
+                'That task finished without saying how it went.',
+            freedBytes: (entry?['freedBytes'] as num?)?.toInt() ?? 0,
+          );
+          _record(task, result, startedAt);
+          return result;
+        }(),
+    ];
+  }
+
   /// Records a task that actually reclaimed something.
   ///
   /// Only the ones that report bytes, and only when they worked. Most
@@ -93,8 +120,7 @@ class MaintenanceService {
   }
 
   static int _rank(MaintenanceTask task) {
-    if (task.runnable) return 0;
-    if (task.requiresAdmin) return 1;
-    return 2;
+    if (!task.runnable) return 2;
+    return task.requiresAdmin ? 1 : 0;
   }
 }

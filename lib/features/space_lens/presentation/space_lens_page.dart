@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:tidy/core/design/design.dart';
 import 'package:tidy/core/di/service_locator.dart';
@@ -6,6 +8,7 @@ import 'package:tidy/core/platform/system_bridge.dart';
 import 'package:tidy/core/utils/byte_format.dart';
 import 'package:tidy/core/utils/home_dir.dart';
 import 'package:tidy/core/widgets/widgets.dart';
+import 'package:tidy/features/ntfs/data/ntfs_bridge.dart';
 import 'package:tidy/features/shell/domain/app_destination.dart';
 import 'package:tidy/features/space_lens/data/models/space_level.dart';
 import 'package:tidy/features/space_lens/data/services/space_lens_service.dart';
@@ -38,6 +41,12 @@ class _SpaceLensPageState extends State<SpaceLensPage> {
 
   SpaceRoot _root = SpaceRoot.home;
 
+  /// Home, Applications and the drives mounted right now. Re-read whenever a
+  /// drive comes or goes, so a USB stick appears as a tab while the page is
+  /// open.
+  List<SpaceRoot> _roots = SpaceRoot.available();
+  StreamSubscription<NtfsDiskEvent>? _disks;
+
   /// Where we are, and how we got here. A stack rather than a path string so
   /// the crumbs know which parts of the trail were actually walked — the trail
   /// back out of `~/Library/Caches` is `~` then `Library`, and only those two
@@ -63,7 +72,22 @@ class _SpaceLensPageState extends State<SpaceLensPage> {
   @override
   void initState() {
     super.initState();
+    _disks = NtfsBridge.events().listen((_) => _refreshRoots());
     _openRoot(_root);
+  }
+
+  @override
+  void dispose() {
+    _disks?.cancel();
+    super.dispose();
+  }
+
+  void _refreshRoots() {
+    if (!mounted) return;
+    final roots = SpaceRoot.available();
+    setState(() => _roots = roots);
+    // The drive being mapped was ejected: go back home.
+    if (!roots.contains(_root)) _openRoot(SpaceRoot.home);
   }
 
   Future<void> _openRoot(SpaceRoot root) async {
@@ -198,12 +222,11 @@ class _SpaceLensPageState extends State<SpaceLensPage> {
       scrollable: false,
       actions: [
         SegmentedTabs(
-          labels: [for (final root in SpaceRoot.values) root.label],
-          selectedIndex: SpaceRoot.values.indexOf(_root),
+          key: const ValueKey('space-lens-roots'),
+          labels: [for (final root in _roots) root.label],
+          selectedIndex: _roots.indexOf(_root).clamp(0, _roots.length - 1),
           onChanged:
-              _progress != null
-                  ? (_) {}
-                  : (index) => _openRoot(SpaceRoot.values[index]),
+              _progress != null ? (_) {} : (index) => _openRoot(_roots[index]),
         ),
         const SizedBox(width: AppSpacing.sm),
         OutlineActionButton(

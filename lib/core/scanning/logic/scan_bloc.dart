@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:tidy/core/platform/system_bridge.dart';
 import 'package:tidy/core/scanning/domain/scan_module.dart';
+import 'package:tidy/core/scanning/domain/protected_paths.dart';
 import 'package:tidy/core/scanning/domain/scan_node.dart';
 import 'package:tidy/core/scanning/domain/scan_selection.dart';
 import 'package:tidy/core/scanning/logic/scan_event.dart';
@@ -173,7 +174,9 @@ class ScanBloc extends Bloc<ScanEvent, ScanState> {
 
   ScanState _fromProgress(ScanProgress progress) {
     final roots = [
-      for (final node in progress.roots)
+      // Whatever the user protected never reaches the review — see
+      // ProtectedPaths for why it is dropped rather than shown unticked.
+      for (final node in ProtectedPaths.prune(progress.roots))
         if (node.totalBytes > 0 || node.leafCount > 0) node.sortedBySize(),
     ]..sort((a, b) => b.totalBytes.compareTo(a.totalBytes));
 

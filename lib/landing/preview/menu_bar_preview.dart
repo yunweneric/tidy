@@ -17,7 +17,7 @@ import 'package:tidy/landing/preview/preview_mac.dart';
 /// them together would mean every surface the app gains has to be drawn twice
 /// before it can ship. Three of them is a gallery, not an inventory.
 enum MenuBarPanelKind {
-  dashboard('Dashboard', AppIcons.brand, 460),
+  dashboard('Dashboard', null, 460),
   aiUsage('AI Usage', AppIcons.aiUsage, 320),
   clipboard('Clipboard', AppIcons.clipboard, 320),
   network('Network', AppIcons.network, 320);
@@ -25,7 +25,9 @@ enum MenuBarPanelKind {
   const MenuBarPanelKind(this.label, this.icon, this.width);
 
   final String label;
-  final IconData icon;
+
+  /// Null for the panel that wears the app's own mark.
+  final IconData? icon;
 
   /// The popover's real width in points, from `MenuBarController.swift`. The
   /// dashboard is a table and needs the room; the other two are a column of

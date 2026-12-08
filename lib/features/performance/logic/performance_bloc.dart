@@ -21,6 +21,7 @@ class PerformanceBloc extends Bloc<PerformanceEvent, PerformanceState> {
     on<SetLaunchItemEnabled>(_onSetEnabled);
     on<RemoveLaunchItem>(_onRemove);
     on<RunMaintenanceTask>(_onRunTask);
+    on<RunAllMaintenance>(_onRunAll);
     on<DismissNotice>((_, emit) => emit(state.copyWith(clearNotice: true)));
   }
 
@@ -160,6 +161,38 @@ class PerformanceBloc extends Bloc<PerformanceEvent, PerformanceState> {
     emit(
       _busy(event.task.id, false).copyWith(
         notice: PerformanceNotice(message: result.message, ok: result.ok),
+      ),
+    );
+  }
+
+  Future<void> _onRunAll(
+    RunAllMaintenance event,
+    Emitter<PerformanceState> emit,
+  ) async {
+    if (event.tasks.isEmpty) return;
+    final ids = {for (final t in event.tasks) t.id};
+    emit(
+      state.copyWith(busyIds: {...state.busyIds, ...ids}, clearNotice: true),
+    );
+
+    final results = await _maintenance.runAll(event.tasks);
+    final failed = results.where((r) => !r.ok).toList();
+    final String message;
+    if (failed.isEmpty) {
+      message =
+          'All ${results.length} tasks finished. Your Mac is freshly tuned.';
+    } else if (failed.length == results.length) {
+      message = failed.first.message;
+    } else {
+      message =
+          '${results.length - failed.length} of ${results.length} tasks '
+          'finished. ${failed.first.message}';
+    }
+
+    emit(
+      state.copyWith(
+        busyIds: {...state.busyIds}..removeAll(ids),
+        notice: PerformanceNotice(message: message, ok: failed.isEmpty),
       ),
     );
   }

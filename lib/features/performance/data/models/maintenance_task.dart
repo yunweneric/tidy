@@ -24,8 +24,7 @@ class MaintenanceTask extends Equatable {
 
   final String actionLabel;
 
-  /// Needs root. Listed and explained; not runnable until the privileged
-  /// helper exists.
+  /// Needs root: running it shows macOS's administrator password dialog.
   final bool requiresAdmin;
 
   /// The tool that performs it is present on this Mac.
@@ -33,7 +32,7 @@ class MaintenanceTask extends Equatable {
 
   final String? unavailableReason;
 
-  bool get runnable => available && !requiresAdmin;
+  bool get runnable => available;
 
   MaintenanceTask merge({
     required bool available,

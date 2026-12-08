@@ -26,7 +26,7 @@ class UsageTableLayout {
   /// project path.
   static const int nameFlex = 1;
 
-  static const double rowHeight = 44;
+  static const double rowHeight = 38;
 
   /// Matches `DataTableHeader`'s own horizontal padding. Four points out and
   /// the labels stop sitting above their data.

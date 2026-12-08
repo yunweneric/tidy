@@ -79,7 +79,7 @@ class DataTableHeader extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.xl,
-        vertical: AppSpacing.md,
+        vertical: AppSpacing.sm + 2,
       ),
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: colors.border)),

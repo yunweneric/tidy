@@ -17,3 +17,10 @@ PRODUCT_BUNDLE_IDENTIFIER = com.yunweneric.tidy
 
 // The copyright displayed in application information
 PRODUCT_COPYRIGHT = Copyright © 2026 Yunwen Eric. All rights reserved.
+
+// Optional, per-machine, git-ignored. macOS ties Full Disk Access to the code
+// signature: an ad-hoc one (the project default) is just a hash of the binary,
+// so every rebuild loses the grant. To keep it, create the file with:
+//
+//   CODE_SIGN_IDENTITY = Apple Development
+#include? "Signing.local.xcconfig"

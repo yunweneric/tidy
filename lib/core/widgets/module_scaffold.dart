@@ -38,14 +38,9 @@ class ModuleScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final gutter = context.layout.gutter;
     final padding =
-        contentPadding ??
-        const EdgeInsets.fromLTRB(
-          AppSpacing.xxl,
-          0,
-          AppSpacing.xxl,
-          AppSpacing.xxl,
-        );
+        contentPadding ?? EdgeInsets.fromLTRB(gutter, 0, gutter, gutter);
 
     final content = Padding(padding: padding, child: child);
 
@@ -55,12 +50,7 @@ class ModuleScaffold extends StatelessWidget {
         _Header(title: title, subtitle: subtitle, actions: actions),
         if (banner != null)
           Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.xxl,
-              0,
-              AppSpacing.xxl,
-              AppSpacing.lg,
-            ),
+            padding: EdgeInsets.fromLTRB(gutter, 0, gutter, AppSpacing.lg),
             child: banner,
           ),
         Expanded(
@@ -80,12 +70,13 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final layout = context.layout;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.xxl,
-        AppSpacing.titleBar + AppSpacing.xl,
-        AppSpacing.xxl,
-        AppSpacing.xl,
+      padding: EdgeInsets.fromLTRB(
+        layout.gutter,
+        AppSpacing.titleBar + layout.headerTop,
+        layout.gutter,
+        layout.headerBottom,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -29,7 +29,7 @@ class SegmentedTabs extends StatelessWidget {
     final colors = context.colors;
 
     return Container(
-      padding: const EdgeInsets.all(3),
+      padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
         color: colors.surfaceRaised,
         borderRadius: AppRadii.mdAll,
@@ -90,8 +90,8 @@ class _SegmentState extends State<_Segment> {
           duration: context.motion.fast,
           curve: context.motion.standard,
           padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.lg,
-            vertical: AppSpacing.sm,
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.xs + 2,
           ),
           decoration: BoxDecoration(
             color:

@@ -14,8 +14,6 @@ class AppIcons {
   const AppIcons._();
 
   // ─── Navigation ──────────────────────────────────────────────────────────
-  static const IconData brand = HugeIcons.strokeRoundedSparkles;
-
   /// A house rather than another grid or dial: Performance already wears a
   /// speedometer and Applications a square grid, and a third dashboard-ish
   /// glyph at the top of the same rail would read as a duplicate of one of them.
@@ -87,6 +85,17 @@ class AppIcons {
   static const IconData archive = HugeIcons.strokeRoundedFileZip;
   static const IconData document = HugeIcons.strokeRoundedFile01;
   static const IconData externalDrive = HugeIcons.strokeRoundedExternalDrive;
+
+  // NTFS drives.
+  static const IconData ntfs = HugeIcons.strokeRoundedUsbMemory01;
+  static const IconData mount = HugeIcons.strokeRoundedPlug01;
+  static const IconData unmount = HugeIcons.strokeRoundedUnlink04;
+  static const IconData eject = Icons.eject_rounded;
+  static const IconData repair = HugeIcons.strokeRoundedWrench01;
+  static const IconData writable = HugeIcons.strokeRoundedPencilEdit01;
+
+  // Touch ID for sudo.
+  static const IconData fingerprint = HugeIcons.strokeRoundedFingerPrint;
 
   // ─── Actions ─────────────────────────────────────────────────────────────
   static const IconData search = HugeIcons.strokeRoundedSearch01;

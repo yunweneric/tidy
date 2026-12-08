@@ -66,6 +66,7 @@ dependencies:
   # of the macOS bundle.
   http: ^1.2.2
   logger: ^2.7.0
+  marionette_flutter: ^0.7.0
 
 dev_dependencies:
   flutter_lints: ^5.0.0

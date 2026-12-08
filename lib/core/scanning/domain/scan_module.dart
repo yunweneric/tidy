@@ -74,7 +74,15 @@ enum ModuleId {
     'Suspicious Items',
     'Known adware and unusual launch agents.',
   ),
-  privacyItems('Privacy', 'Browsing traces, recent items and saved networks.');
+  privacyItems('Privacy', 'Browsing traces, recent items and saved networks.'),
+  purge(
+    'Purge',
+    'Build output inside your projects — node_modules, target, build.',
+  ),
+  installers(
+    'Installers',
+    'Disk images and packages left behind after the install.',
+  );
 
   const ModuleId(this.label, this.description);
 

@@ -95,6 +95,10 @@ enum PerformanceChannel {
       let id = arguments["id"] as? String ?? ""
       background { Maintenance.run(id: id) } deliver: { result($0) }
 
+    case "runMaintenanceTasks":
+      let ids = arguments["ids"] as? [String] ?? []
+      background { Maintenance.runMany(ids: ids) } deliver: { result($0) }
+
     // MARK: Settings
 
     case "openLoginItemsSettings":

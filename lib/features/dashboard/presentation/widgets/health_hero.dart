@@ -20,13 +20,15 @@ class HealthHero extends StatelessWidget {
     final health = state.health;
     final insight = state.insight;
 
+    final layout = context.layout;
+
     return TidyCard(
-      padding: const EdgeInsets.all(AppSpacing.xl),
+      padding: EdgeInsets.all(layout.heroPadding),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          _Gauge(health: health),
-          const SizedBox(width: AppSpacing.xl),
+          _Gauge(health: health, size: layout.heroGauge),
+          SizedBox(width: layout.heroPadding),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -83,9 +85,10 @@ class HealthHero extends StatelessWidget {
 }
 
 class _Gauge extends StatelessWidget {
-  const _Gauge({required this.health});
+  const _Gauge({required this.health, required this.size});
 
   final HealthScore health;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
@@ -96,8 +99,8 @@ class _Gauge extends StatelessWidget {
       // Indeterminate until at least one check has answered — a ring resting
       // at zero would read as a score of nought rather than as "still looking".
       progress: known ? health.score / 100 : null,
-      size: 132,
-      strokeWidth: 9,
+      size: size,
+      strokeWidth: size < 120 ? 8 : 9,
       gradient: known ? _rampFor(health, colors) : null,
       child: Column(
         mainAxisSize: MainAxisSize.min,

@@ -79,7 +79,7 @@ enum AppDestination {
     label: 'Performance',
     icon: AppIcons.performance,
     group: NavGroup.primary,
-    blurb: 'Tune startup items and run macOS upkeep.',
+    blurb: 'What starts with your Mac, and what is using it right now.',
     tone: ModuleTone.performance,
   ),
   applications(
@@ -200,6 +200,60 @@ enum AppDestination {
     blurb:
         'What your AI coding tools have got through, and what it would cost.',
     tone: ModuleTone.aiUsage,
+  ),
+
+  /// Appended, like everything since Recycle Bin, because branch indices are
+  /// positional. With the working modules: Mole's `purge`, as a page.
+  purge(
+    path: '/purge',
+    label: 'Purge',
+    icon: AppIcons.developerJunk,
+    group: NavGroup.primary,
+    blurb: 'Clear build output from projects you are not working on.',
+    tone: ModuleTone.cleanup,
+  ),
+
+  /// Appended for the same reason as [purge].
+  installers(
+    path: '/installers',
+    label: 'Installers',
+    icon: AppIcons.downloads,
+    group: NavGroup.primary,
+    blurb: 'Remove disk images and packages once their app is installed.',
+    tone: ModuleTone.clutter,
+  ),
+
+  /// Appended for the same reason as [purge]. Mole's `optimize`: the macOS
+  /// upkeep tasks that used to be a tab of Performance.
+  optimize(
+    path: '/optimize',
+    label: 'Optimize',
+    icon: AppIcons.maintenance,
+    group: NavGroup.primary,
+    blurb: 'Run the macOS upkeep that keeps caches and indexes healthy.',
+    tone: ModuleTone.performance,
+  ),
+
+  /// Appended for the same reason as [purge]. Mole's `slim`. Apple Silicon
+  /// only — the entry points leave it out of [enabled] on an Intel Mac.
+  slim(
+    path: '/slim',
+    label: 'Slim',
+    icon: AppIcons.applications,
+    group: NavGroup.primary,
+    blurb: 'Remove the Intel code your apps carry but this Mac never runs.',
+    tone: ModuleTone.applications,
+  ),
+
+  /// Appended for the same reason as [purge]. NTFSTool's feature set: Windows
+  /// drives mounted read-write through ntfs-3g.
+  ntfs(
+    path: '/ntfs',
+    label: 'NTFS Drives',
+    icon: AppIcons.ntfs,
+    group: NavGroup.primary,
+    blurb: 'Read and write Windows-formatted drives.',
+    tone: ModuleTone.spaceLens,
   );
 
   const AppDestination({
@@ -229,16 +283,24 @@ enum AppDestination {
   /// there are six of them, not eleven.
   final ModuleTone tone;
 
+  /// The destinations this Mac gets, in branch order: all of them, less any
+  /// the hardware cannot use (Slim off Apple Silicon), set by `main.dart`
+  /// before the router is built. Everything below reads this rather than [values], so the router,
+  /// the sidebar and the branch indices agree on the same list.
+  static List<AppDestination> enabled = values;
+
+  bool get isEnabled => enabled.contains(this);
+
   static List<AppDestination> of(NavGroup group) =>
-      values.where((d) => d.group == group).toList();
+      enabled.where((d) => d.group == group).toList();
 
   /// Branch index in the shell route. Branches are declared in enum order, so
   /// this is the index — but going through a named getter means the router and
   /// the sidebar cannot disagree about it.
-  int get branchIndex => values.indexOf(this);
+  int get branchIndex => enabled.indexOf(this);
 
   static AppDestination fromBranchIndex(int index) =>
-      values[index.clamp(0, values.length - 1)];
+      enabled[index.clamp(0, enabled.length - 1)];
 
   /// Where the app opens.
   static const AppDestination initial = AppDestination.dashboard;

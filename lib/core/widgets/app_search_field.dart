@@ -20,17 +20,17 @@ class AppSearchField extends StatelessWidget {
   Widget build(BuildContext context) {
     final child = TextField(
       controller: controller,
-      style: context.text.bodyL,
+      style: context.text.bodyM.copyWith(color: context.colors.textPrimary),
       decoration: InputDecoration(
         hintText: hintText,
         prefixIcon: Icon(
           AppIcons.search,
-          size: 17,
+          size: 15,
           color: context.colors.textMuted,
         ),
         prefixIconConstraints: const BoxConstraints(
-          minWidth: 36,
-          minHeight: 36,
+          minWidth: 32,
+          minHeight: 30,
         ),
       ),
       onChanged: onChanged,

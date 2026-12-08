@@ -16,12 +16,12 @@ import 'package:tidy/features/performance/presentation/widgets/widgets.dart';
 import 'package:tidy/features/shell/domain/app_destination.dart';
 import 'package:tidy/features/shell/presentation/active_destination.dart';
 
-/// The four things Performance covers.
+/// The three things Performance covers. Maintenance moved to its own page,
+/// Optimize — it is something you run, not something you look through.
 enum _Section {
   loginItems('Login Items'),
   backgroundItems('Background Items'),
-  heavyConsumers('Heavy Consumers'),
-  maintenance('Maintenance');
+  heavyConsumers('Heavy Consumers');
 
   const _Section(this.label);
 
@@ -220,12 +220,7 @@ class _PerformanceViewState extends State<_PerformanceView>
   /// a "0" there would read as "nothing is running".
   List<int?> _counts(PerformanceState state) {
     if (state.status != PerformanceStatus.ready) return const <int?>[];
-    return [
-      state.loginItems.length,
-      state.backgroundItems.length,
-      null,
-      state.tasks.length,
-    ];
+    return [state.loginItems.length, state.backgroundItems.length, null];
   }
 
   Widget _body(BuildContext context, PerformanceState state) {
@@ -280,7 +275,6 @@ class _PerformanceViewState extends State<_PerformanceView>
             'No third-party software has installed anything that runs for '
             'every account on this Mac.',
       ),
-      _Section.maintenance => MaintenanceSection(state: state),
       _Section.heavyConsumers => const HeavyConsumersSection(),
     };
   }

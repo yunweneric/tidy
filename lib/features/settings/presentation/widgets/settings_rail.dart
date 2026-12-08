@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:tidy/core/design/design.dart';
+import 'package:tidy/core/widgets/brand_mark.dart';
 import 'package:tidy/features/settings/domain/settings_section.dart';
 
 /// The Settings page's own tab column.
@@ -27,11 +28,12 @@ class SettingsRail extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final section in SettingsSection.values)
-            _RailItem(
-              section: section,
-              active: section == current,
-              onTap: () => onSelect(section),
-            ),
+            if (section.available)
+              _RailItem(
+                section: section,
+                active: section == current,
+                onTap: () => onSelect(section),
+              ),
         ],
       ),
     );
@@ -91,7 +93,10 @@ class _RailItemState extends State<_RailItem> {
             ),
             child: Row(
               children: [
-                Icon(widget.section.icon, size: 16, color: foreground),
+                if (widget.section.icon case final icon?)
+                  Icon(icon, size: 16, color: foreground)
+                else
+                  BrandMark(size: 16, tile: false, color: foreground),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: Text(

@@ -33,60 +33,53 @@ class StorageSummary extends StatelessWidget {
       _ => colors.accent,
     };
 
+    // Flat, not a card: it is a reading at the foot of the rail, and a boxed
+    // panel there weighed as much as the page beside it.
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-      child: Container(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: colors.surfaceGradient,
-          ),
-          borderRadius: AppRadii.mdAll,
-          border: Border.all(color: colors.border),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Text('STORAGE', style: context.text.overline),
-                const Spacer(),
-                if (!loading)
-                  Text(
-                    '${(fraction * 100).round()}%',
-                    style: context.text.caption.copyWith(
-                      color: barColor,
-                      fontWeight: FontWeight.w700,
-                    ),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg + AppSpacing.xs,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(AppIcons.storage, size: 13, color: colors.textMuted),
+              const SizedBox(width: AppSpacing.xs + 2),
+              Expanded(
+                child: Text(
+                  loading
+                      ? 'Reading disk…'
+                      : '${formatBytes(disk.freeBytes)} free',
+                  overflow: TextOverflow.ellipsis,
+                  style: context.text.caption.copyWith(
+                    color: colors.textSecondary,
+                    fontWeight: FontWeight.w500,
                   ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            SizeBar(
-              fraction: loading ? 0 : fraction,
-              color: barColor,
-              height: 5,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              loading
-                  ? 'Reading disk usage…'
-                  : '${formatBytes(disk.freeBytes)} free of ${formatBytes(disk.totalBytes)}',
-              style: context.text.caption,
-            ),
-            if (reclaimableBytes > 0) ...[
-              const SizedBox(height: AppSpacing.md),
-              GradientButton(
-                label: 'Reclaim ${formatBytes(reclaimableBytes)}',
-                onPressed: onPressed,
-                size: GradientButtonSize.compact,
-                expand: true,
+                ),
               ),
+              if (!loading)
+                Text(
+                  '${(fraction * 100).round()}%',
+                  style: context.text.caption.copyWith(
+                    color: barColor,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
             ],
+          ),
+          const SizedBox(height: AppSpacing.xs + 2),
+          SizeBar(fraction: loading ? 0 : fraction, color: barColor, height: 3),
+          if (reclaimableBytes > 0) ...[
+            const SizedBox(height: AppSpacing.sm),
+            GradientButton(
+              label: 'Reclaim ${formatBytes(reclaimableBytes)}',
+              onPressed: onPressed,
+              size: GradientButtonSize.compact,
+              expand: true,
+            ),
           ],
-        ),
+        ],
       ),
     );
   }

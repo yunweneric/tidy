@@ -48,7 +48,7 @@ class StatTile extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           StatIconTile(icon: icon, color: color),
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AppSpacing.sm + 2),
           Text(value, style: context.text.displayL.copyWith(color: color)),
           const SizedBox(height: AppSpacing.xxs),
           Text(label, style: context.text.bodyS),
@@ -77,8 +77,8 @@ class StatIconTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 34,
-      height: 34,
+      width: 28,
+      height: 28,
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
@@ -90,7 +90,7 @@ class StatIconTile extends StatelessWidget {
         ),
         borderRadius: AppRadii.mdAll,
       ),
-      child: Icon(icon, size: 18, color: color),
+      child: Icon(icon, size: 15, color: color),
     );
   }
 }

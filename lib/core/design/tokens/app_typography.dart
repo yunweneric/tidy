@@ -59,64 +59,69 @@ class AppTypography extends ThemeExtension<AppTypography> {
   /// Tabular figures, so a column of sizes doesn't jitter as digits change.
   static const List<FontFeature> _tabular = [FontFeature.tabularFigures()];
 
-  factory AppTypography.from(AppColorTokens colors) {
+  /// [dense] is the main window's ramp: a utility-sized window, so titles and
+  /// figures are a size smaller and body text sits at the macOS default
+  /// (13pt) rather than above it. The landing page and the menu bar popover
+  /// keep the roomier default.
+  factory AppTypography.from(AppColorTokens colors, {bool dense = false}) {
+    double d(double roomy, double compact) => dense ? compact : roomy;
     return AppTypography(
       displayXl: TextStyle(
-        fontSize: 56,
+        fontSize: d(56, 40),
         height: 1.05,
         fontWeight: FontWeight.w700,
-        letterSpacing: -1.6,
+        letterSpacing: d(-1.6, -1.1),
         color: colors.textPrimary,
         fontFeatures: _tabular,
       ),
       displayL: TextStyle(
-        fontSize: 30,
+        fontSize: d(30, 22),
         height: 1.15,
         fontWeight: FontWeight.w700,
-        letterSpacing: -0.7,
+        letterSpacing: d(-0.7, -0.4),
         color: colors.textPrimary,
         fontFeatures: _tabular,
       ),
       titleL: TextStyle(
-        fontSize: 24,
+        fontSize: d(24, 19),
         height: 1.2,
         fontWeight: FontWeight.w700,
-        letterSpacing: -0.5,
+        letterSpacing: d(-0.5, -0.3),
         color: colors.textPrimary,
       ),
       titleM: TextStyle(
-        fontSize: 17,
+        fontSize: d(17, 14),
         height: 1.3,
         fontWeight: FontWeight.w600,
-        letterSpacing: -0.2,
+        letterSpacing: d(-0.2, -0.1),
         color: colors.textPrimary,
       ),
       titleS: TextStyle(
-        fontSize: 14,
+        fontSize: d(14, 13),
         height: 1.35,
         fontWeight: FontWeight.w600,
         color: colors.textPrimary,
       ),
       bodyL: TextStyle(
-        fontSize: 15,
+        fontSize: d(15, 13),
         height: 1.45,
         fontWeight: FontWeight.w400,
         color: colors.textPrimary,
       ),
       bodyM: TextStyle(
-        fontSize: 13,
+        fontSize: d(13, 12.5),
         height: 1.45,
         fontWeight: FontWeight.w400,
         color: colors.textSecondary,
       ),
       bodyS: TextStyle(
-        fontSize: 12,
+        fontSize: d(12, 11.5),
         height: 1.4,
         fontWeight: FontWeight.w400,
         color: colors.textSecondary,
       ),
       label: TextStyle(
-        fontSize: 13,
+        fontSize: d(13, 12.5),
         height: 1.2,
         fontWeight: FontWeight.w500,
         color: colors.textPrimary,
@@ -128,14 +133,14 @@ class AppTypography extends ThemeExtension<AppTypography> {
         color: colors.textMuted,
       ),
       overline: TextStyle(
-        fontSize: 11,
+        fontSize: d(11, 10.5),
         height: 1.2,
         fontWeight: FontWeight.w600,
         letterSpacing: 0.7,
         color: colors.textMuted,
       ),
       mono: TextStyle(
-        fontSize: 12,
+        fontSize: d(12, 11.5),
         height: 1.4,
         fontWeight: FontWeight.w400,
         fontFamily: 'SF Mono',

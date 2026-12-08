@@ -5,6 +5,7 @@ import 'package:tidy/core/design/design.dart';
 import 'package:tidy/core/di/service_locator.dart';
 import 'package:tidy/core/platform/system_bridge.dart';
 import 'package:tidy/core/utils/byte_format.dart';
+import 'package:tidy/core/widgets/brand_mark.dart';
 import 'package:tidy/features/apps/data/services/junk_scanner.dart';
 import 'package:tidy/features/apps/data/services/scan_cache.dart';
 import 'package:tidy/core/models/clipboard_entry.dart';
@@ -1023,7 +1024,7 @@ class _MenuBarPanelState extends State<MenuBarPanel> {
       ),
       child: Row(
         children: [
-          Icon(Brand.mark, size: 15, color: context.colors.accent),
+          BrandMark(size: 16, tile: false, color: context.colors.accent),
           const SizedBox(width: AppSpacing.sm),
           Text(
             _surface == MenuBarSurface.dashboard ? Brand.name : _surface.label,

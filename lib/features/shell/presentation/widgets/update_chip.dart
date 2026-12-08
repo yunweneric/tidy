@@ -42,10 +42,10 @@ class SidebarUpdateChip extends StatelessWidget {
               showing
                   ? Padding(
                     padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.md,
-                      0,
-                      AppSpacing.md,
                       AppSpacing.sm,
+                      0,
+                      AppSpacing.sm,
+                      AppSpacing.xs,
                     ),
                     child: _UpdateChip(state: state),
                   )
@@ -115,8 +115,8 @@ class _UpdateChipState extends State<_UpdateChip> {
             duration: context.motion.fast,
             curve: context.motion.standard,
             padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.md,
-              vertical: AppSpacing.sm,
+              horizontal: AppSpacing.sm + 2,
+              vertical: AppSpacing.xs + 2,
             ),
             decoration: BoxDecoration(
               color: tone.withValues(alpha: _hovered ? 0.2 : 0.12),
