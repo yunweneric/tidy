@@ -356,8 +356,8 @@ Icon(AppIcons.delete, size: 17, color: colors.risky)
 
 ### The app icon
 
-The product mark — a Mac screen with a four-point spark in it, on the brand
-violet ramp — is *not* an `AppIcons` glyph. It is one drawing that has to appear
+The product mark — a "T" made of two rounded bars, on the brand violet ramp
+(amber, with a "DEV" tag on large renderings, for the dev flavor) — is *not* an `AppIcons` glyph. It is one drawing that has to appear
 in five places, so it exists twice, on purpose:
 
 | Where | What draws it |
@@ -381,7 +381,7 @@ dart run flutter_native_splash:create      # and the launch screens
 asked for at 30pt in the rail and 108pt on the splash: an asset would need a
 variant per size and would still be soft on a scaled display. If the mark
 changes, both the script and `brand_mark.dart` have to change — that is the
-cost of it being crisp at every size, and it is four paths.
+cost of it being crisp at every size, and it is two shapes.
 
 The tile ramp is a fixed constant, not a colour token. An icon that follows the
 OS appearance is not an identity.

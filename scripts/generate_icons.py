@@ -1,16 +1,14 @@
 #!/usr/bin/env python3
 """Render every raster the app icon needs from one vector source.
 
-The mark is "Spark": a Mac screen with a four-point spark inside it, on the
-brand violet ramp. It is the design system's own identity rendered as an icon —
-`Brand.mark` is already `strokeRoundedSparkles`, and the violet is the brand
-`ModulePalette`, so the Dock tile and the app's own sidebar logo are the same
-idea drawn at two sizes.
+The mark is a "T" made of two rounded bars: one laid flat, one stood squarely
+under it, with an even gap between them. Two things put in order, which is what
+the product is for, and few enough shapes to survive at 16px.
 
-Two flavours come out of it, and they differ in exactly one thing: the ramp
-behind the glyph. Prod is the brand violet; dev is amber. Same mark, same grid,
-same lighting — so a dev build is unmistakable in the Dock without being a
-different logo. See `lib/core/config/flavor.dart` for the other half.
+Two flavours come out of it. Prod is the brand violet; dev is amber and, on the
+large renderings, carries a "DEV" tag. Same mark and grid, so a dev build is
+unmistakable in the Dock without being a different logo. See
+`lib/core/config/flavor.dart` for the other half.
 
 Everything here is generated, never hand-edited: run
 `python3 scripts/generate_icons.py` and the PNGs under `assets/icon/` are
@@ -38,36 +36,31 @@ CATALOG = ROOT / "macos" / "Runner" / "Assets.xcassets"
 class Flavor:
     """A build flavour's tile colours.
 
-    `ramp` is the top-lit gradient the tile is painted with, `shade` the deep
-    colour pooled in its bottom corners, and `shadow` the one the tile casts
-    onto the canvas. All three have to move together — an amber tile with a
-    violet shadow reads as a rendering bug rather than a different build.
+    `ramp` is the top-lit gradient the tile is painted with and `shadow` the
+    colour it casts onto the canvas; they move together. `badge` is the ink of
+    the "DEV" tag, or None for a build that carries no tag.
     """
 
     key: str
     ramp: tuple[tuple[float, str], ...]
-    shade: str
     shadow: str
+    badge: str | None = None
 
 
 FLAVORS = {
-    # The tile ramp, straight off the brand ModulePalette. Light lilac at the
-    # top, the brand lift in the middle, a deep violet floor — the same top-lit
-    # ramp the app paints its own backdrop with.
+    # The brand violet. Two stops and no gloss: the mark does the work.
     "prod": Flavor(
         key="prod",
-        ramp=((0.00, "#D8CCFF"), (0.34, "#9B7CF6"), (1.00, "#5B21B6")),
-        shade="#280C5A",
+        ramp=((0.0, "#8F74F8"), (1.0, "#5730D0")),
         shadow="#2A0E5E",
     ),
     # Amber, because it is the furthest thing from the brand violet that still
-    # looks deliberate: at Dock size the two are never confusable, which is the
-    # entire job of a dev icon.
+    # looks deliberate.
     "dev": Flavor(
         key="dev",
-        ramp=((0.00, "#FFE6BE"), (0.34, "#F59E0B"), (1.00, "#B45309")),
-        shade="#5A2A05",
+        ramp=((0.0, "#FBAE2B"), (1.0, "#D46A08")),
         shadow="#5C2C06",
+        badge="#8A3D04",
     ),
 }
 
@@ -82,21 +75,29 @@ def ramp_defs(id_: str, flavor: Flavor) -> str:
 
 
 def glyph(size: float, cx: float, cy: float, ink: str = "#FFFFFF",
-          stroke: float = 3.0) -> str:
+          stem_opacity: float = 0.74) -> str:
     """The mark itself, drawn in a 48x48 grid and scaled to `size`.
 
-    `stroke` is in grid units: the small renderings need a heavier pen or the
-    screen outline disappears into the tile.
-
-    Deliberately not flavour-aware. The glyph is the product's identity; only
-    what sits behind it changes between builds.
+    Not flavour-aware: the glyph is the product's identity; only what sits
+    around it changes between builds. `BrandMark` repeats this geometry.
     """
     s = size / 48.0
     x, y = cx - size / 2, cy - size / 2
     return f"""<g transform="translate({x:.3f} {y:.3f}) scale({s:.6f})">
-    <rect x="7" y="10" width="34" height="23" rx="5" stroke="{ink}" stroke-width="{stroke}" fill="none"/>
-    <path d="M20.5 33v4h7v-4M16 39h16" stroke="{ink}" stroke-width="{stroke}" stroke-linecap="round" fill="none"/>
-    <path d="M24 14.5c1.3 4.8 3.2 6.7 8 8-4.8 1.3-6.7 3.2-8 8-1.3-4.8-3.2-6.7-8-8 4.8-1.3 6.7-3.2 8-8Z" fill="{ink}"/>
+    <rect x="6" y="7.5" width="36" height="11" rx="5.5" fill="{ink}"/>
+    <rect x="18.5" y="21.5" width="11" height="19" rx="5.5" fill="{ink}" fill-opacity="{stem_opacity}"/>
+  </g>"""
+
+
+def badge(flavor: Flavor, cx: float, cy: float, height: float) -> str:
+    """The "DEV" tag: a white pill, lettered in paths so no font is needed."""
+    if flavor.badge is None:
+        return ""
+    s = height / 20.0
+    return f"""<g transform="translate({cx - 27 * s:.3f} {cy - 10 * s:.3f}) scale({s:.6f})">
+    <rect width="54" height="20" rx="10" fill="#FFFFFF"/>
+    <path d="M11 5.5h3a4.5 4.5 0 0 1 0 9h-3zM30 5.5h-6v9h6M24 10h5M34.5 5.5l4 9 4-9"
+          fill="none" stroke="{flavor.badge}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
   </g>"""
 
 
@@ -118,44 +119,25 @@ def squircle(cx: float, cy: float, half: float, n: float = 5.0,
     return "M" + "L".join(pts) + "Z"
 
 
-def lighting(id_prefix: str, flavor: Flavor) -> str:
-    """The two overlays that keep the tile from reading as flat paint.
+# ── The sources ─────────────────────────────────────────────────────────────
 
-    A hot line along the top edge (the tile catching the light) and a pooled
-    shadow in the bottom corners. Both are the CSS `inset` shadows from the
-    design, which SVG has no equivalent for.
-    """
-    return (
-        f'<linearGradient id="{id_prefix}-top" x1="0" y1="0" x2="0" y2="1">'
-        f'<stop offset="0" stop-color="#FFFFFF" stop-opacity="0.55"/>'
-        f'<stop offset="0.14" stop-color="#FFFFFF" stop-opacity="0"/>'
-        f"</linearGradient>"
-        f'<linearGradient id="{id_prefix}-bottom" x1="0" y1="0" x2="0" y2="1">'
-        f'<stop offset="0.62" stop-color="{flavor.shade}" stop-opacity="0"/>'
-        f'<stop offset="1" stop-color="{flavor.shade}" stop-opacity="0.42"/>'
-        f"</linearGradient>"
-    )
-
-
-# ── The four sources ────────────────────────────────────────────────────────
-
-def full_bleed(flavor: Flavor) -> str:
+def full_bleed(flavor: Flavor, tagged: bool = True) -> str:
     """iOS, web and the Android legacy icon: the ramp edge to edge.
 
     No rounded corners baked in — every one of those platforms masks the icon
     itself, and a pre-rounded source ends up with the corner cut twice.
     """
     S = 1024
+    tag = tagged and flavor.badge is not None
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{S}" height="{S}" viewBox="0 0 {S} {S}">
-  <defs>{ramp_defs('fb-ramp', flavor)}{lighting('fb', flavor)}</defs>
+  <defs>{ramp_defs('fb-ramp', flavor)}</defs>
   <rect width="{S}" height="{S}" fill="url(#fb-ramp)"/>
-  <rect width="{S}" height="{S}" fill="url(#fb-top)"/>
-  <rect width="{S}" height="{S}" fill="url(#fb-bottom)"/>
-  {glyph(560, S / 2, S / 2)}
+  {glyph(640, S / 2, S / 2 - (56 if tag else 0))}
+  {badge(flavor, S / 2, 844, 116) if tag else ""}
 </svg>"""
 
 
-def macos_tile(flavor: Flavor) -> str:
+def macos_tile(flavor: Flavor, tagged: bool = True) -> str:
     """macOS and Windows: the tile drawn *inside* the canvas, with its shadow.
 
     Apple's grid leaves the outer ~10% empty; an edge-to-edge macOS icon looks
@@ -166,22 +148,17 @@ def macos_tile(flavor: Flavor) -> str:
     cx = S / 2
     cy = S / 2 - 8  # Apple's grid sits the body a touch above centre.
     path = squircle(cx, cy, half)
+    tag = tagged and flavor.badge is not None
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{S}" height="{S}" viewBox="0 0 {S} {S}">
   <defs>
-    {ramp_defs('mac-ramp', flavor)}{lighting('mac', flavor)}
-    <clipPath id="mac-clip"><path d="{path}"/></clipPath>
+    {ramp_defs('mac-ramp', flavor)}
     <filter id="mac-shadow" x="-25%" y="-25%" width="150%" height="150%">
-      <feDropShadow dx="0" dy="22" stdDeviation="20" flood-color="{flavor.shadow}" flood-opacity="0.42"/>
+      <feDropShadow dx="0" dy="18" stdDeviation="18" flood-color="{flavor.shadow}" flood-opacity="0.32"/>
     </filter>
   </defs>
-  <g filter="url(#mac-shadow)">
-    <path d="{path}" fill="url(#mac-ramp)"/>
-    <g clip-path="url(#mac-clip)">
-      <rect width="{S}" height="{S}" fill="url(#mac-top)"/>
-      <rect width="{S}" height="{S}" fill="url(#mac-bottom)"/>
-    </g>
-  </g>
-  {glyph(452, cx, cy)}
+  <path d="{path}" fill="url(#mac-ramp)" filter="url(#mac-shadow)"/>
+  {glyph(512, cx, cy - (46 if tag else 0))}
+  {badge(flavor, cx, cy + 274, 100) if tag else ""}
 </svg>"""
 
 
@@ -193,7 +170,7 @@ def adaptive_foreground(flavor: Flavor) -> str:
     """
     S = 1024
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{S}" height="{S}" viewBox="0 0 {S} {S}">
-  {glyph(430, S / 2, S / 2, stroke=3.2)}
+  {glyph(540, S / 2, S / 2)}
 </svg>"""
 
 
@@ -207,31 +184,36 @@ def splash_mark(flavor: Flavor) -> str:
     half = 452 / 2
     c = S / 2
     path = squircle(c, c, half)
+    tag = flavor.badge is not None
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{S}" height="{S}" viewBox="0 0 {S} {S}">
-  <defs>
-    {ramp_defs('sp-ramp', flavor)}{lighting('sp', flavor)}
-    <clipPath id="sp-clip"><path d="{path}"/></clipPath>
-  </defs>
+  <defs>{ramp_defs('sp-ramp', flavor)}</defs>
   <path d="{path}" fill="url(#sp-ramp)"/>
-  <g clip-path="url(#sp-clip)">
-    <rect width="{S}" height="{S}" fill="url(#sp-top)"/>
-    <rect width="{S}" height="{S}" fill="url(#sp-bottom)"/>
-  </g>
-  {glyph(248, c, c)}
+  {glyph(280, c, c - (25 if tag else 0))}
+  {badge(flavor, c, c + 150, 55)}
 </svg>"""
 
 
 def menu_bar(flavor: Flavor) -> str:
     """The macOS status item: black on transparency, for a template image.
 
-    AppKit recolours a template image to match the menu bar, so the only thing
-    that matters here is the silhouette — hence the heavier pen and no ramp,
-    and hence one rendering for both flavours rather than two identical ones.
+    AppKit recolours a template image to match the menu bar, so only the
+    silhouette matters — hence a solid stem and no ramp, and one rendering for
+    both flavours.
     """
     S = 44
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{S}" height="{S}" viewBox="0 0 {S} {S}">
-  {glyph(38, S / 2, S / 2 + 0.6, ink="#000000", stroke=3.6)}
+  {glyph(42, S / 2, S / 2, ink="#000000", stem_opacity=1)}
 </svg>"""
+
+
+def favicon(flavor: Flavor) -> str:
+    """The landing page's vector favicon: a rounded tile on a 64-unit grid."""
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>{ramp_defs('tile', flavor)}</defs>
+  <rect width="64" height="64" rx="14.4" fill="url(#tile)"/>
+  {glyph(40, 32, 32)}
+</svg>
+"""
 
 
 SOURCES = {
@@ -290,12 +272,14 @@ def write_appiconset(flavor: Flavor) -> None:
     icon_set = CATALOG / f"AppIcon-{flavor.key}.appiconset"
     icon_set.mkdir(parents=True, exist_ok=True)
 
+    # The "DEV" tag is unreadable mush at 64px and below, where the colour
+    # already says which build it is.
+    small = src_dir(flavor) / "app_icon_macos_small.svg"
+    small.write_text(macos_tile(flavor, tagged=False))
+
     for size in APPICON_PIXELS:
-        render(
-            src_dir(flavor) / "app_icon_macos.svg",
-            icon_set / f"app_icon_{size}.png",
-            size,
-        )
+        source = small if size <= 64 else src_dir(flavor) / "app_icon_macos.svg"
+        render(source, icon_set / f"app_icon_{size}.png", size)
 
     contents = {
         "info": {"version": 1, "author": "xcode"},
@@ -334,6 +318,9 @@ def main() -> None:
             # above are the whole of the rest: if a dev flavour ever ships for
             # iOS or Android, the sources are already there to render from.
             write_appiconset(flavor)
+
+    (ROOT / "web" / "favicon.svg").write_text(favicon(FLAVORS["prod"]))
+    print("  web/favicon.svg")
 
     # The status item ships straight into the macOS asset catalog: AppKit wants
     # 1x and 2x, and no other size. One image for both flavours — it is a

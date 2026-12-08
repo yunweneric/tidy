@@ -19,6 +19,8 @@ Requires `rsvg-convert` (brew install librsvg), the same dependency
 import pathlib
 import subprocess
 
+from generate_icons import FLAVORS, glyph
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "web" / "og-image.png"
 
@@ -33,29 +35,16 @@ ACCENT = "#A593FF"
 TEXT = "#FFFFFF"
 MUTED = "#C4C0D8"
 
-# The tile ramp, straight off `BrandMark.ramp`.
-RAMP = [(0.00, "#D8CCFF"), (0.34, "#9B7CF6"), (1.00, "#5B21B6")]
+RAMP = FLAVORS["prod"].ramp
 
 FONT = "Inter, SF Pro Display, -apple-system, Helvetica, sans-serif"
 
 
 def mark(x: float, y: float, size: float) -> str:
-    """The app icon: a Mac screen with a four-point spark, on the violet ramp.
-
-    Same 48-unit grid as `assets/icon/src/app_icon.svg` and `BrandMark`, so
-    the card, the Dock tile and the sidebar are one drawing at three sizes.
-    """
-    tile = size
-    glyph = size * 0.55
-    gx, gy = x + (tile - glyph) / 2, y + (tile - glyph) / 2
-    s = glyph / 48.0
+    """The app icon, from the same geometry `generate_icons.py` draws it with."""
     return f"""
-  <rect x="{x}" y="{y}" width="{tile}" height="{tile}" rx="{tile * 0.225:.2f}" fill="url(#tile)"/>
-  <g transform="translate({gx:.2f} {gy:.2f}) scale({s:.6f})">
-    <rect x="7" y="10" width="34" height="23" rx="5" stroke="#fff" stroke-width="3" fill="none"/>
-    <path d="M20.5 33v4h7v-4M16 39h16" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none"/>
-    <path d="M24 14.5c1.3 4.8 3.2 6.7 8 8-4.8 1.3-6.7 3.2-8 8-1.3-4.8-3.2-6.7-8-8 4.8-1.3 6.7-3.2 8-8Z" fill="#fff"/>
-  </g>"""
+  <rect x="{x}" y="{y}" width="{size}" height="{size}" rx="{size * 0.225:.2f}" fill="url(#tile)"/>
+  {glyph(size * 0.62, x + size / 2, y + size / 2)}"""
 
 
 def chip(x: float, y: float, label: str) -> str:
