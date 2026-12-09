@@ -214,6 +214,7 @@ class NtfsActionResult {
     this.hibernated = false,
     this.needsSetup = false,
     this.fuseBlocked = false,
+    this.needsDiskAccess = false,
     this.mountPoint,
     this.log,
   });
@@ -225,6 +226,7 @@ class NtfsActionResult {
     hibernated: m['hibernated'] as bool? ?? false,
     needsSetup: m['setup'] as bool? ?? false,
     fuseBlocked: m['fuse'] as bool? ?? false,
+    needsDiskAccess: m['diskAccess'] as bool? ?? false,
     mountPoint:
         (m['mountPoint'] as String?)?.isEmpty ?? true
             ? null
@@ -240,6 +242,10 @@ class NtfsActionResult {
 
   /// macFUSE is installed but its system extension is not allowed yet.
   final bool fuseBlocked;
+
+  /// macOS's privacy protection blocked the root tools; the app needs Full
+  /// Disk Access.
+  final bool needsDiskAccess;
   final String? mountPoint;
 
   /// ntfsfix's output, for Repair.

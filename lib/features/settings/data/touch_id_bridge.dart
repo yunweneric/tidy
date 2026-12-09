@@ -15,19 +15,53 @@ abstract final class TouchIdBridge {
     }
   }
 
-  /// Null when it worked; otherwise what to tell the user.
-  static Future<String?> set({required bool enabled}) async {
+  static Future<TouchIdChange> set({required bool enabled}) async {
     try {
       final raw = await _channel.invokeMapMethod<String, dynamic>('set', {
         'enabled': enabled,
       });
-      if (raw?['ok'] == true) return null;
-      return raw?['message'] as String? ?? 'That did not work.';
+      if (raw?['ok'] == true) return const TouchIdChange.ok();
+      final change = TouchIdChange(
+        ok: false,
+        message: raw?['message'] as String? ?? 'That did not work.',
+        cancelled: raw?['cancelled'] as bool? ?? false,
+        needsDiskAccess: raw?['diskAccess'] as bool? ?? false,
+      );
+      if (!change.cancelled) {
+        AppLog.settings.failed('change Touch ID for sudo', change.message);
+      }
+      return change;
     } catch (e) {
       AppLog.settings.failed('change Touch ID for sudo', e);
-      return 'That did not work. $e';
+      return TouchIdChange(ok: false, message: 'That did not work. $e');
     }
   }
+}
+
+/// What came of turning Touch ID for sudo on or off.
+class TouchIdChange {
+  const TouchIdChange({
+    required this.ok,
+    required this.message,
+    this.cancelled = false,
+    this.needsDiskAccess = false,
+  });
+
+  const TouchIdChange.ok()
+    : ok = true,
+      message = '',
+      cancelled = false,
+      needsDiskAccess = false;
+
+  final bool ok;
+  final String message;
+
+  /// The password dialog was dismissed.
+  final bool cancelled;
+
+  /// macOS's privacy protection blocked the write: the app needs Full Disk
+  /// Access, which a password does not stand in for.
+  final bool needsDiskAccess;
 }
 
 class TouchIdStatus {

@@ -95,6 +95,21 @@ enum Elevated {
     )
   }
 
+  /// macOS's privacy protection (TCC) stopped the script, not Unix
+  /// permissions: root still answers to the privacy settings of the app that
+  /// started it, so without Full Disk Access a root `sh` cannot create a file
+  /// in /etc/pam.d or open an external disk. TCC denials surface as EPERM,
+  /// "Operation not permitted"; a plain permission problem is EACCES,
+  /// "Permission denied".
+  static func blockedByPrivacy(_ outcome: Outcome) -> Bool {
+    !outcome.ok && !outcome.cancelled && outcome.output.contains("Operation not permitted")
+  }
+
+  /// The app's own name, for messages that tell the user what to allow.
+  static var appName: String {
+    Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "Tidy"
+  }
+
   /// The message to show for an outcome that was not [Outcome.ok], or nil
   /// when it was. [action] names what was being attempted ("mount the drive").
   static func failureMessage(_ outcome: Outcome, action: String) -> String? {

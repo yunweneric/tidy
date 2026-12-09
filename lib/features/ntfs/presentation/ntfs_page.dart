@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:tidy/core/design/design.dart';
 import 'package:tidy/core/di/service_locator.dart';
 import 'package:tidy/core/feedback/feedback.dart';
+import 'package:tidy/core/platform/system_bridge.dart';
 import 'package:tidy/core/widgets/widgets.dart';
 import 'package:tidy/features/ntfs/data/ntfs_bridge.dart';
 import 'package:tidy/features/ntfs/logic/ntfs_bloc.dart';
@@ -80,7 +81,14 @@ class NtfsPage extends StatelessWidget {
                   label: 'Open System Settings',
                   onPressed: NtfsBridge.openSystemExtensions,
                 )
+                : notice.needsDiskAccess
+                ? const ToastAction(
+                  label: 'Open Full Disk Access',
+                  onPressed: SystemBridge.openFullDiskAccessSettings,
+                )
                 : null,
+        // Long enough to read, and to reach the button.
+        duration: notice.needsDiskAccess ? const Duration(seconds: 12) : null,
       );
     }
     context.read<NtfsBloc>().add(const NtfsNoticeDismissed());

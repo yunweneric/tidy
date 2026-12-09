@@ -238,6 +238,7 @@ class NtfsBloc extends Bloc<NtfsEvent, NtfsState> {
     title: title,
     cancelled: result.cancelled,
     fuseBlocked: result.fuseBlocked,
+    needsDiskAccess: result.needsDiskAccess,
     serial: ++_serial,
   );
 

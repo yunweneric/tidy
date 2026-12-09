@@ -357,17 +357,23 @@ enum NtfsChannel {
     if outcome.cancelled {
       return ["ok": false, "cancelled": true, "message": "Cancelled — the drive was left as it was."]
     }
-    // ntfs-3g's own exit statuses (`ntfs-3g.probe(8)`).
+    // ntfs-3g's own exit statuses (`ntfs-3g.probe(8)`). 14 is how ntfs-3g
+    // reports *any* EPERM, not only hibernation: macOS refusing to let it open
+    // the disk ("Operation not permitted") comes back as 14 too. So the
+    // status alone is not proof — only ntfs-3g's own words are.
+    let said = outcome.output.lowercased()
     switch outcome.status {
-    case 14, 15:
+    case .some(let code) where (code == 14 || code == 15) && windowsLeftItOpen(said):
       markHibernated(device, true)
       return [
         "ok": false,
         "hibernated": true,
-        "message": "Windows did not shut this drive down completely (it is hibernated, "
-          + "or Fast Startup is on), so it can only be opened read-only. Shut Windows "
-          + "down fully — hold Shift while choosing Shut Down — and plug it back in.",
+        "message": hibernatedMessage,
       ]
+    case 14, 15, 19:
+      // Not Windows: macOS's privacy protection kept ntfs-3g — running as
+      // root, but on this app's behalf — from opening the disk.
+      return privacyBlocked(outcome)
     case 12:
       return ["ok": false, "message": "That partition is not NTFS after all."]
     case 13:
@@ -387,9 +393,38 @@ enum NtfsChannel {
             + "Privacy & Security, restart, then try again.",
       ]
     default:
-      let detail = outcome.output.isEmpty ? "" : " \(outcome.output)"
-      return ["ok": false, "message": "The drive could not be mounted read-write.\(detail)"]
+      return ["ok": false, "message": "The drive could not be mounted read-write.\(detailSuffix(outcome.output))"]
     }
+  }
+
+  private static func privacyBlocked(_ outcome: Elevated.Outcome) -> [String: Any] {
+    [
+      "ok": false,
+      "diskAccess": true,
+      "message": "macOS would not let Tidy’s tools open the drive (“Operation not permitted”) — "
+        + "the drive itself is fine. Turn on \(Elevated.appName) in System Settings → "
+        + "Privacy & Security → Full Disk Access, quit and reopen it, then try again."
+        + detailSuffix(outcome.output),
+    ]
+  }
+
+  private static let hibernatedMessage =
+    "Windows did not shut this drive down completely (it is hibernated, "
+    + "or Fast Startup is on), so it can only be opened read-only. Shut Windows "
+    + "down fully — hold Shift while choosing Shut Down — and plug it back in."
+
+  /// ntfs-3g's own words for a volume Windows left hibernated or with
+  /// Fast Startup's cached metadata.
+  private static func windowsLeftItOpen(_ lowercasedOutput: String) -> Bool {
+    lowercasedOutput.contains("hibernat") || lowercasedOutput.contains("unclean file system")
+      || lowercasedOutput.contains("fast restart") || lowercasedOutput.contains("metadata kept")
+  }
+
+  /// What ntfs-3g said, appended to a message, trimmed to something readable.
+  private static func detailSuffix(_ output: String) -> String {
+    let text = output.trimmingCharacters(in: .whitespacesAndNewlines)
+    if text.isEmpty { return "" }
+    return "\n\nntfs-3g said: \(text.count > 400 ? String(text.prefix(400)) + "…" : text)"
   }
 
   /// Where a volume should be mounted: `/Volumes/<name>`, made unique if a
@@ -474,8 +509,21 @@ enum NtfsChannel {
 
     let outcome = Elevated.run(commands)
     guard outcome.ok else { return mountFailure(outcome, device: device) }
-    markHibernated(device, false)
     rememberFuseMount(device, at: point)
+    // ntfs-3g quietly falls back to read-only ("Could not mount read-write,
+    // trying read-only") rather than fail, so success is not proof of a
+    // writable drive. Ask the mount table.
+    if mountTable().values.first(where: { $0.path == point })?.readOnly == true {
+      let said = outcome.output.lowercased()
+      if windowsLeftItOpen(said) {
+        markHibernated(device, true)
+        return ["ok": false, "hibernated": true, "mountPoint": point,
+                "message": hibernatedMessage + " For now it is open read-only."]
+      }
+      return ["ok": false, "mountPoint": point,
+              "message": "ntfs-3g could only open the drive read-only.\(detailSuffix(outcome.output))"]
+    }
+    markHibernated(device, false)
     return ["ok": true, "message": "\(name) is mounted read-write.", "mountPoint": point]
   }
 
@@ -501,6 +549,7 @@ enum NtfsChannel {
     ])
     guard outcome.ok else {
       if outcome.cancelled { return ["ok": false, "cancelled": true, "message": "Cancelled."] }
+      if Elevated.blockedByPrivacy(outcome) { return privacyBlocked(outcome) }
       return ["ok": false, "message": "The drive could not be mounted. \(outcome.output)"]
     }
     return ["ok": true, "message": "Mounted read-only.", "mountPoint": point]
@@ -594,6 +643,7 @@ enum NtfsChannel {
       return ["ok": true, "message": "Repair finished. \(summary)".trimmingCharacters(in: .whitespaces), "log": outcome.output]
     }
     if outcome.cancelled { return ["ok": false, "cancelled": true, "message": "Cancelled — nothing was changed."] }
+    if Elevated.blockedByPrivacy(outcome) { return privacyBlocked(outcome) }
     return ["ok": false, "message": "ntfsfix could not repair the drive. \(outcome.output)", "log": outcome.output]
   }
 

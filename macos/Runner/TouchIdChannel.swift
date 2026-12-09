@@ -27,7 +27,7 @@ enum TouchIdChannel {
         channelBackground({ status() }, deliver: result)
       case "set":
         let enable = (call.arguments as? [String: Any])?["enabled"] as? Bool ?? false
-        channelBackground({ channelOutcome(set(enabled: enable)) }, deliver: result)
+        channelBackground({ set(enabled: enable) }, deliver: result)
       default:
         result(FlutterMethodNotImplemented)
       }
@@ -54,9 +54,9 @@ enum TouchIdChannel {
     return payload
   }
 
-  static func set(enabled: Bool) -> String? {
+  static func set(enabled: Bool) -> [String: Any] {
     guard FileManager.default.fileExists(atPath: templatePath) else {
-      return "Touch ID for sudo needs macOS 14 Sonoma or later."
+      return ["ok": false, "message": "Touch ID for sudo needs macOS 14 Sonoma or later."]
     }
     let next = contents(enabled: enabled, from: currentContents())
     let encoded = Data(next.utf8).base64EncodedString()
@@ -67,9 +67,22 @@ enum TouchIdChannel {
       "/bin/chmod 444 \(q(localPath)).tidy",
       "/bin/mv -f \(q(localPath)).tidy \(q(localPath))",
     ])
-    if outcome.ok { return nil }
-    if outcome.cancelled { return "Cancelled — nothing was changed." }
-    return "macOS refused the change. \(outcome.output)"
+    if outcome.cancelled { return ["ok": false, "cancelled": true, "message": "Cancelled — nothing was changed."] }
+    if Elevated.blockedByPrivacy(outcome) {
+      return [
+        "ok": false,
+        "diskAccess": true,
+        "message": "macOS blocked the change: writing to /etc/pam.d needs Full Disk Access, "
+          + "even with your password. Turn on \(Elevated.appName) in System Settings → "
+          + "Privacy & Security → Full Disk Access, quit and reopen it, then try again.",
+      ]
+    }
+    if !outcome.ok { return ["ok": false, "message": "macOS refused the change. \(outcome.output)"] }
+    // Trust the file, not the script: report what is actually there now.
+    guard isEnabled(currentContents()) == enabled else {
+      return ["ok": false, "message": "The change did not stick — \(localPath) is unchanged."]
+    }
+    return ["ok": true]
   }
 
   // MARK: - File

@@ -11,6 +11,7 @@ class NtfsNotice extends Equatable {
     this.title,
     this.cancelled = false,
     this.fuseBlocked = false,
+    this.needsDiskAccess = false,
     this.serial = 0,
   });
 
@@ -24,6 +25,9 @@ class NtfsNotice extends Equatable {
   /// macFUSE's extension needs allowing; the toast offers a shortcut.
   final bool fuseBlocked;
 
+  /// Full Disk Access is missing; the toast offers a shortcut.
+  final bool needsDiskAccess;
+
   /// Distinguishes two identical messages in a row, so both are shown.
   final int serial;
 
@@ -34,6 +38,7 @@ class NtfsNotice extends Equatable {
     title,
     cancelled,
     fuseBlocked,
+    needsDiskAccess,
     serial,
   ];
 }

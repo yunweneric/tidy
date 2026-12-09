@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:tidy/core/design/design.dart';
+import 'package:tidy/core/di/service_locator.dart';
 import 'package:tidy/core/feedback/feedback.dart';
+import 'package:tidy/core/platform/full_disk_access_service.dart';
+import 'package:tidy/core/platform/system_bridge.dart';
 import 'package:tidy/core/widgets/widgets.dart';
 import 'package:tidy/features/settings/data/touch_id_bridge.dart';
 import 'package:tidy/features/settings/presentation/widgets/settings_controls.dart';
@@ -35,10 +38,10 @@ class _TouchIdSectionState extends State<TouchIdSection> {
 
   Future<void> _toggle(bool enable) async {
     setState(() => _working = true);
-    final error = await TouchIdBridge.set(enabled: enable);
+    final change = await TouchIdBridge.set(enabled: enable);
     if (!mounted) return;
     setState(() => _working = false);
-    if (error == null) {
+    if (change.ok) {
       context.toastSuccess(
         enable
             ? 'sudo now accepts your fingerprint. Open a new Terminal window '
@@ -46,10 +49,21 @@ class _TouchIdSectionState extends State<TouchIdSection> {
             : 'sudo asks for your password again.',
         title: enable ? 'Touch ID for sudo is on' : 'Touch ID for sudo is off',
       );
-    } else if (error.startsWith('Cancelled')) {
-      context.toastInfo(error);
+    } else if (change.cancelled) {
+      context.toastInfo(change.message);
     } else {
-      context.toastError(error, title: 'That did not go through');
+      context.toastError(
+        change.message,
+        title: 'That did not go through',
+        duration: change.needsDiskAccess ? const Duration(seconds: 12) : null,
+        action:
+            change.needsDiskAccess
+                ? const ToastAction(
+                  label: 'Open Full Disk Access',
+                  onPressed: SystemBridge.openFullDiskAccessSettings,
+                )
+                : null,
+      );
     }
     await _load();
   }
@@ -111,6 +125,21 @@ class _TouchIdSectionState extends State<TouchIdSection> {
                         onChanged: _toggle,
                       ),
             ),
+            if (locator<FullDiskAccessService>().isDenied)
+              SettingsRow(
+                key: const ValueKey('touchid-needs-fda'),
+                title: 'Needs Full Disk Access first',
+                detail:
+                    'macOS protects /etc/pam.d even from administrators: '
+                    'without Full Disk Access the change is refused after you '
+                    'enter your password. Turn ${Brand.name} on there, then '
+                    'quit and reopen it.',
+                control: OutlineActionButton(
+                  label: 'Open Settings',
+                  icon: AppIcons.locked,
+                  onPressed: SystemBridge.openFullDiskAccessSettings,
+                ),
+              ),
             SettingsLabel(
               title: status.enabled ? 'On' : 'Off',
               detail:
