@@ -54,8 +54,8 @@ class _MenuBarClipRowState extends State<MenuBarClipRow> {
         child: AnimatedContainer(
           duration: context.motion.fast,
           padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md + 2,
-            vertical: AppSpacing.sm,
+            horizontal: AppSpacing.sm + 2,
+            vertical: AppSpacing.sm - 1,
           ),
           color: _hovered ? colors.surfaceHover : Colors.transparent,
           child: Row(

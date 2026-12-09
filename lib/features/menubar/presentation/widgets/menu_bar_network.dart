@@ -31,9 +31,9 @@ class MenuBarNetworkNow extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md + 2,
         AppSpacing.md,
-        AppSpacing.md + 2,
+        AppSpacing.md,
+        AppSpacing.md,
         0,
       ),
       child: Column(
@@ -126,12 +126,12 @@ class MenuBarNetworkTotal extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md + 2,
-        vertical: AppSpacing.xs + 1,
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm - 1,
       ),
       child: Row(
         children: [
-          Expanded(child: Text(label, style: context.text.bodyS)),
+          Expanded(child: Text(label, style: context.text.label)),
           Icon(AppIcons.downstream, size: 12, color: colors.downstream),
           const SizedBox(width: AppSpacing.xxs),
           Text(formatBytes(down), style: context.text.label),

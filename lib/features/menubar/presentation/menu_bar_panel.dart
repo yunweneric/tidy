@@ -20,6 +20,7 @@ import 'package:tidy/features/menubar/platform/popover_bridge.dart';
 import 'package:tidy/features/menubar/presentation/widgets/measure_size.dart';
 import 'package:tidy/features/menubar/presentation/widgets/menu_bar_button.dart';
 import 'package:tidy/features/menubar/presentation/widgets/menu_bar_clip_row.dart';
+import 'package:tidy/features/menubar/presentation/widgets/menu_bar_group.dart';
 import 'package:tidy/features/menubar/presentation/widgets/menu_bar_insight_card.dart';
 import 'package:tidy/features/menubar/presentation/widgets/menu_bar_network.dart';
 import 'package:tidy/features/menubar/presentation/widgets/menu_bar_process_row.dart';
@@ -565,21 +566,21 @@ class _MenuBarPanelState extends State<MenuBarPanel> {
               // One surface needs no switcher: the strip would be a single
               // full-width tab that does nothing when clicked.
               if (_layout.isConsolidated && _surfaces.length > 1) ...[
-                const Divider(height: 1),
                 MenuBarTabs(
                   surfaces: _surfaces,
                   selected: _surface,
                   onChanged: _selectSurface,
                 ),
-              ],
-              const Divider(height: 1),
+              ] else
+                const SizedBox(height: AppSpacing.xs),
               ...switch (_surface) {
                 MenuBarSurface.dashboard => _dashboardBody(),
                 MenuBarSurface.aiUsage => _aiUsageBody(),
                 MenuBarSurface.clipboard => _clipboardBody(),
                 MenuBarSurface.network => _networkBody(),
               },
-              const Divider(height: 1),
+              const SizedBox(height: AppSpacing.xs),
+              Divider(height: 1, thickness: 0.5, color: context.colors.border),
               _buildFooter(),
             ],
           ),
@@ -602,19 +603,14 @@ class _MenuBarPanelState extends State<MenuBarPanel> {
   List<Widget> _dashboardBody() {
     return [
       Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.md + 2,
-          AppSpacing.md,
-          AppSpacing.md + 2,
-          0,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: kMenuBarGroupInset),
         child: MenuBarVitals(vitals: _vitals, disk: _disk),
       ),
       Padding(
         padding: const EdgeInsets.fromLTRB(
-          AppSpacing.md + 2,
-          AppSpacing.sm + 2,
-          AppSpacing.md + 2,
+          kMenuBarGroupInset,
+          AppSpacing.sm,
+          kMenuBarGroupInset,
           0,
         ),
         child: MenuBarInsightCard(
@@ -641,26 +637,39 @@ class _MenuBarPanelState extends State<MenuBarPanel> {
     final units = _traffic.units;
 
     return [
-      MenuBarNetworkNow(sample: _traffic, ticks: _trafficTicks, units: units),
-      const SizedBox(height: AppSpacing.sm),
-      const Divider(height: 1),
-      const MenuBarSection(title: 'Recorded'),
-      MenuBarNetworkTotal(
-        label: 'Today',
-        headline: _trafficTotals,
-        month: false,
+      MenuBarGroup(
+        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+        child: MenuBarNetworkNow(
+          sample: _traffic,
+          ticks: _trafficTicks,
+          units: units,
+        ),
       ),
-      MenuBarNetworkTotal(
-        label: 'This month',
-        headline: _trafficTotals,
-        month: true,
+      const MenuBarSection(title: 'Recorded'),
+      MenuBarGroup(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxs),
+        child: Column(
+          children: [
+            MenuBarNetworkTotal(
+              label: 'Today',
+              headline: _trafficTotals,
+              month: false,
+            ),
+            Divider(height: 1, thickness: 0.5, color: context.colors.border),
+            MenuBarNetworkTotal(
+              label: 'This month',
+              headline: _trafficTotals,
+              month: true,
+            ),
+          ],
+        ),
       ),
       Padding(
         padding: const EdgeInsets.fromLTRB(
-          AppSpacing.md + 2,
-          AppSpacing.sm,
-          AppSpacing.md + 2,
-          AppSpacing.sm,
+          kMenuBarGroupInset + AppSpacing.xs,
+          0,
+          kMenuBarGroupInset,
+          AppSpacing.xs,
         ),
         child: Row(
           children: [
@@ -745,12 +754,12 @@ class _MenuBarPanelState extends State<MenuBarPanel> {
     final now = DateTime.now();
 
     return [
-      Padding(
+      MenuBarGroup(
         padding: const EdgeInsets.fromLTRB(
-          AppSpacing.md + 2,
           AppSpacing.md,
-          AppSpacing.md + 2,
-          AppSpacing.sm,
+          AppSpacing.sm + 2,
+          AppSpacing.md,
+          AppSpacing.sm + 2,
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
@@ -760,8 +769,11 @@ class _MenuBarPanelState extends State<MenuBarPanel> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'TODAY',
-                    style: text.overline.copyWith(color: colors.textMuted),
+                    'Today',
+                    style: text.caption.copyWith(
+                      color: colors.textSecondary,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.xxs),
                   Text(
@@ -794,25 +806,33 @@ class _MenuBarPanelState extends State<MenuBarPanel> {
       // it come back. What each row is allowed to claim differs by provider and
       // is decided in `AiUsageWindow`, not here.
       if (summary.windows.isNotEmpty) ...[
-        const Divider(height: 1),
         const MenuBarSection(title: 'Usage'),
-        for (final provider in summary.providersWithWindows) ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.md + 2,
-              AppSpacing.xxs,
-              AppSpacing.md + 2,
-              AppSpacing.xxs,
+        for (final provider in summary.providersWithWindows)
+          MenuBarGroup(
+            padding: const EdgeInsets.only(
+              top: AppSpacing.sm,
+              bottom: AppSpacing.xxs,
             ),
-            child: Text(
-              provider.label,
-              style: text.titleS.copyWith(color: colors.textPrimary),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md + 2,
+                  ),
+                  child: Text(
+                    provider.label,
+                    style: text.label.copyWith(
+                      color: colors.textPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                for (final window in summary.windowsFor(provider))
+                  UsageWindowRow(window: window, now: now, style: _windowStyle),
+              ],
             ),
           ),
-          for (final window in summary.windowsFor(provider))
-            UsageWindowRow(window: window, now: now, style: _windowStyle),
-          const SizedBox(height: AppSpacing.xs),
-        ],
         if (summary.windows.any((window) => !window.isMeasured))
           Padding(
             padding: const EdgeInsets.fromLTRB(
@@ -837,52 +857,58 @@ class _MenuBarPanelState extends State<MenuBarPanel> {
           ),
       ],
       if (summary.topModels.isNotEmpty) ...[
-        const Divider(height: 1),
         const MenuBarSection(title: 'Models'),
-        for (final model in summary.topModels)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.md + 2,
-              AppSpacing.xxs,
-              AppSpacing.md + 2,
-              AppSpacing.xxs,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    model.model,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.bodyM,
+        MenuBarGroup(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs + 2),
+          child: Column(
+            children: [
+              for (final model in summary.topModels)
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.xxs + 1,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          model.model,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: text.bodyM,
+                        ),
+                      ),
+                      Text(formatCount(model.tokens), style: text.caption),
+                      const SizedBox(width: AppSpacing.sm),
+                      SizedBox(
+                        width: 62,
+                        child: Text(
+                          // A dash, never a zero. Nobody publishes a per-token rate
+                          // for the Codex models, and `$0.00` would say those tokens
+                          // were free rather than unpriced.
+                          model.priced ? formatUsd(model.cost) : '—',
+                          textAlign: TextAlign.right,
+                          style: text.bodyM.copyWith(
+                            color:
+                                model.priced
+                                    ? colors.textPrimary
+                                    : colors.textMuted,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                Text(formatCount(model.tokens), style: text.caption),
-                const SizedBox(width: AppSpacing.sm),
-                SizedBox(
-                  width: 62,
-                  child: Text(
-                    // A dash, never a zero. Nobody publishes a per-token rate
-                    // for the Codex models, and `$0.00` would say those tokens
-                    // were free rather than unpriced.
-                    model.priced ? formatUsd(model.cost) : '—',
-                    textAlign: TextAlign.right,
-                    style: text.bodyM.copyWith(
-                      color:
-                          model.priced ? colors.textPrimary : colors.textMuted,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            ],
           ),
+        ),
       ],
       Padding(
         padding: const EdgeInsets.fromLTRB(
-          AppSpacing.md + 2,
-          AppSpacing.sm,
-          AppSpacing.md + 2,
-          AppSpacing.sm,
+          kMenuBarGroupInset + AppSpacing.xs,
+          0,
+          kMenuBarGroupInset,
+          AppSpacing.xs,
         ),
         child: Row(
           children: [
@@ -973,32 +999,35 @@ class _MenuBarPanelState extends State<MenuBarPanel> {
       //
       // `shrinkWrap` so a short history still sizes to its own content: three
       // clips should be three rows tall, not 440 points of mostly nothing.
-      ConstrainedBox(
-        constraints: const BoxConstraints(maxHeight: _clipListMaxHeight),
-        child: Scrollbar(
-          controller: _clipScroll,
-          // Always drawn rather than fading in on scroll. The panel is
-          // transient and closes the moment you look away from it, so a
-          // scrollbar that only appears once you have already started
-          // scrolling is a hint arriving after the thing it hints at.
-          thumbVisibility: true,
-          child: ListView.builder(
+      MenuBarGroup(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxs),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: _clipListMaxHeight),
+          child: Scrollbar(
             controller: _clipScroll,
-            shrinkWrap: true,
-            padding: EdgeInsets.zero,
-            itemCount: _clips.length,
-            itemBuilder: (context, index) {
-              final entry = _clips[index];
-              return MenuBarClipRow(
-                key: ValueKey(entry.id),
-                entry: entry,
-                onCopy: () => _copyClip(entry),
-                // Still correct once the list scrolls: the row reports its own
-                // position in the view's coordinates rather than its index, so
-                // the native preview follows it up and down.
-                onHover: (top) => _previewClip(entry, top),
-              );
-            },
+            // Always drawn rather than fading in on scroll. The panel is
+            // transient and closes the moment you look away from it, so a
+            // scrollbar that only appears once you have already started
+            // scrolling is a hint arriving after the thing it hints at.
+            thumbVisibility: true,
+            child: ListView.builder(
+              controller: _clipScroll,
+              shrinkWrap: true,
+              padding: EdgeInsets.zero,
+              itemCount: _clips.length,
+              itemBuilder: (context, index) {
+                final entry = _clips[index];
+                return MenuBarClipRow(
+                  key: ValueKey(entry.id),
+                  entry: entry,
+                  onCopy: () => _copyClip(entry),
+                  // Still correct once the list scrolls: the row reports its own
+                  // position in the view's coordinates rather than its index, so
+                  // the native preview follows it up and down.
+                  onHover: (top) => _previewClip(entry, top),
+                );
+              },
+            ),
           ),
         ),
       ),
@@ -1015,27 +1044,66 @@ class _MenuBarPanelState extends State<MenuBarPanel> {
   Widget _buildHeader() {
     final insight = _insight;
 
+    final colors = context.colors;
+    final onDashboard = _surface == MenuBarSurface.dashboard;
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md + 2,
+        AppSpacing.md,
         AppSpacing.md,
         AppSpacing.sm,
-        AppSpacing.md,
+        AppSpacing.xs,
       ),
       child: Row(
         children: [
-          BrandMark(size: 16, tile: false, color: context.colors.accent),
-          const SizedBox(width: AppSpacing.sm),
-          Text(
-            _surface == MenuBarSurface.dashboard ? Brand.name : _surface.label,
-            style: context.text.titleS,
+          // The app icon itself, at menu scale, so the panel is recognisably
+          // Tidy's before any of it has been read.
+          const BrandMark(size: 26),
+          const SizedBox(width: AppSpacing.sm + 2),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  onDashboard ? Brand.name : _surface.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.text.titleS.copyWith(
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.1,
+                  ),
+                ),
+                const SizedBox(height: 1),
+                Row(
+                  children: [
+                    // The dot is a verdict about the machine, and the other
+                    // panels make no claim about the machine.
+                    if (onDashboard) ...[
+                      _StatusDot(level: insight.level),
+                      const SizedBox(width: AppSpacing.xs + 1),
+                    ],
+                    Flexible(
+                      child: Text(
+                        onDashboard
+                            ? switch (insight.level) {
+                              VitalLevel.good => 'Running smoothly',
+                              VitalLevel.watch => 'Worth a look',
+                              VitalLevel.urgent => 'Needs attention',
+                            }
+                            : _surface.tooltip,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.text.caption.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
-          const SizedBox(width: AppSpacing.sm),
-          // The dot is a verdict about the machine, and the clipboard panel
-          // makes no claim about the machine.
-          if (_surface == MenuBarSurface.dashboard)
-            _StatusDot(level: insight.level),
-          const Spacer(),
           if (_busy)
             const Padding(
               padding: EdgeInsets.only(right: AppSpacing.sm),
@@ -1093,21 +1161,29 @@ class _MenuBarPanelState extends State<MenuBarPanel> {
             ),
           )
         else
-          for (final process in consumers)
-            MenuBarProcessRow(
-              process: process,
-              icon:
-                  process.bundlePath == null
-                      ? null
-                      : _monitor.icons[process.bundlePath],
-              sort: _sort,
-              confirming: _confirmingPid == process.pid,
-              busy: _busyPids.contains(process.pid),
-              enabled: !_busy,
-              onQuitPressed: () => setState(() => _confirmingPid = process.pid),
-              onCancel: () => setState(() => _confirmingPid = null),
-              onConfirm: () => _quit(process),
+          MenuBarGroup(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxs),
+            child: Column(
+              children: [
+                for (final process in consumers)
+                  MenuBarProcessRow(
+                    process: process,
+                    icon:
+                        process.bundlePath == null
+                            ? null
+                            : _monitor.icons[process.bundlePath],
+                    sort: _sort,
+                    confirming: _confirmingPid == process.pid,
+                    busy: _busyPids.contains(process.pid),
+                    enabled: !_busy,
+                    onQuitPressed:
+                        () => setState(() => _confirmingPid = process.pid),
+                    onCancel: () => setState(() => _confirmingPid = null),
+                    onConfirm: () => _quit(process),
+                  ),
+              ],
             ),
+          ),
       ],
     );
   }
@@ -1115,10 +1191,10 @@ class _MenuBarPanelState extends State<MenuBarPanel> {
   Widget _buildFooter() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md + 2,
+        AppSpacing.md,
+        AppSpacing.xs + 2,
         AppSpacing.sm,
-        AppSpacing.sm,
-        AppSpacing.sm,
+        AppSpacing.xs + 2,
       ),
       child: Row(
         children: [
@@ -1130,7 +1206,11 @@ class _MenuBarPanelState extends State<MenuBarPanel> {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          MenuBarButton(label: 'Quit', onPressed: _bridge.quitApp),
+          MenuBarButton(
+            label: 'Quit',
+            icon: AppIcons.quit,
+            onPressed: _bridge.quitApp,
+          ),
         ],
       ),
     );
@@ -1206,16 +1286,28 @@ class _SortToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (final option in const [ProcessSort.cpu, ProcessSort.memory])
-          _Option(
-            label: option.label,
-            selected: sort == option,
-            onTap: () => onChanged(option),
-          ),
-      ],
+    final colors = context.colors;
+
+    // The tab strip's track, in miniature, so the two switches in the panel
+    // are visibly the same kind of control.
+    return Container(
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: AppRadii.smAll,
+        border: Border.all(color: colors.border, width: 0.5),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final option in const [ProcessSort.cpu, ProcessSort.memory])
+            _Option(
+              label: option.label,
+              selected: sort == option,
+              onTap: () => onChanged(option),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -1235,23 +1327,29 @@ class _Option extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        margin: const EdgeInsets.only(left: AppSpacing.xs),
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.sm,
-          vertical: AppSpacing.xxs + 1,
-        ),
-        decoration: BoxDecoration(
-          color: selected ? colors.surfaceRaised : Colors.transparent,
-          borderRadius: AppRadii.smAll,
-        ),
-        child: Text(
-          label,
-          style: context.text.caption.copyWith(
-            color: selected ? colors.textPrimary : colors.textMuted,
-            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: context.motion.fast,
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.sm,
+            vertical: AppSpacing.xxs,
+          ),
+          decoration: BoxDecoration(
+            color:
+                selected
+                    ? colors.surfaceHover
+                    : colors.surfaceHover.withValues(alpha: 0),
+            borderRadius: const BorderRadius.all(Radius.circular(4)),
+          ),
+          child: Text(
+            label,
+            style: context.text.caption.copyWith(
+              color: selected ? colors.textPrimary : colors.textMuted,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+            ),
           ),
         ),
       ),
