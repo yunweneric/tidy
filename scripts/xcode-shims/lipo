@@ -1,0 +1,24 @@
+#!/bin/bash
+#
+# Put ahead of the toolchain on PATH by the "Flutter Assemble" build phase.
+#
+# Xcode 27's lipo rejects `lipo <file> -verify_arch arm64 x86_64` — more than
+# one arch — with "requires exactly one input file". Flutter 3.38's
+# release_unpack_macos asks exactly that before thinning FlutterMacOS, so every
+# universal Release build failed with 'does not contain architectures "arm64
+# x86_64"' on a binary that plainly does. This asks one arch at a time, which
+# every lipo answers the same way, and passes everything else straight through.
+#
+# Delete this, and the PATH line in the build phase, once Flutter or Xcode
+# fixes it.
+
+REAL="$(xcrun -f lipo)"
+if [[ "$2" == "-verify_arch" && $# -gt 3 ]]; then
+  file="$1"
+  shift 2
+  for arch in "$@"; do
+    "$REAL" "$file" -verify_arch "$arch" || exit 1
+  done
+  exit 0
+fi
+exec "$REAL" "$@"

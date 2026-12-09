@@ -1,9 +1,9 @@
-## 🧹 Tidy v1.0.19
+## 🧹 Tidy v1.0.20
 
 | Download | For |
 | --- | --- |
-| `Tidy-1.0.19.dmg` | A first install — drag Tidy to Applications |
-| `Tidy-1.0.19-macos.zip` | What the in-app updater downloads |
+| `Tidy-1.0.20.dmg` | A first install — drag Tidy to Applications |
+| `Tidy-1.0.20-macos.zip` | What the in-app updater downloads |
 
 > **Unsigned build.** Tidy is not signed with a Developer ID and not
 > notarized, so the first launch is blocked: open **System Settings →
@@ -21,59 +21,59 @@ Verify your download against `SHA256SUMS.txt`:
 
 ---
 
-### My Clutter is a real page
+### Six new pages, after Mole
 
-The sidebar entry that has said "coming soon" since the module list was drawn
-now runs three sweeps over the folders where files quietly accumulate —
-Downloads, Documents, Desktop, Pictures, Movies and Music. `~/Library` is left
-out on purpose: what is in there is app-managed, not yours to weed.
+Tidy now covers what [Mole](https://github.com/tw93/mole) does on the command
+line, as pages:
 
-**Large & old files.** Anything at least 500 MB that has not been touched in six
-months, grouped by the folder it sits in. This is an inference about what you
-probably no longer need, so nothing is pre-selected and every finding is marked
-worth a look.
+- **Optimize** — macOS upkeep: rebuild caches and indexes, flush DNS, thin
+  local snapshots, run the periodic scripts. Admin tasks go through macOS's own
+  administrator dialog, and Run all asks once for all of them.
+- **Purge** — build output in your projects (`node_modules`, `target`,
+  `build`, `.dart_tool`, Pods…), grouped per project. Anything touched this
+  week is left unticked, and folders git tracks are never listed.
+- **Installers** — DMG, PKG, ISO and XIP files, and zips holding an app, in
+  Downloads, Desktop, Homebrew, Mail and Telegram.
+- **Slim** — removes the Intel code universal apps carry on Apple Silicon. It
+  works on a copy, verifies it with code signing and Gatekeeper, and moves the
+  original to the Trash.
+- **NTFS Drives** — read *and* write Windows-formatted drives. Read-write mounts
+  run ntfs-3g on FUSE-T, so there is no kernel extension and no "System
+  Extension Blocked" prompt. Mount, unmount, eject, repair, clear Windows
+  hibernation, and auto-mount on plug-in.
+- **All Tools** — every scanner on its own (System Junk, Developer Junk,
+  Unused Apps, Duplicates, Large & Old Files, Downloads, Purge, Installers),
+  for when you want one check and not the whole module.
 
-**Downloads.** Installers you have already run — `.dmg`, `.pkg`, `.mpkg` older
-than 90 days, whatever their size, because the point of an installer was the one
-install — and plain downloads over 50 MB that have sat for six months.
+Settings gains **Cleaning** (protected paths no scan may ever offer, purge
+folders, tasks Run all skips), **NTFS Drives**, and **Touch ID for sudo**, which
+shows the exact `/etc/pam.d/sudo_local` it would write before it writes it.
 
-**Duplicates.** Byte-identical copies of the same file, found by size, then a
-64 KB prefix hash, then a full SHA-256 of the files that still match.
+### You can watch long actions happen
 
-### Duplicates that tell the truth about what they free
+Removing things used to show a spinner that said the same thing for twenty
+seconds. Now:
 
-The easy version of a duplicate finder overstates what it can reclaim badly
-enough to be a lie. Two files can be byte-identical and cost nothing to keep:
+- **Cleaning a scan** shows a ring for the share done, the bytes actually freed
+  so far, and the names of what just went.
+- **Recycle Bin** — emptying it, deleting forever and putting back all show a
+  progress card with a count, the item being worked on and the space freed or
+  restored, and the list empties as it goes. Measuring the Trash shows a loader
+  instead of a bare spinner.
+- Refresh buttons spin and stop taking clicks while they work.
 
-- A **hardlink** is two names for one set of blocks. Deleting one frees nothing.
-- An **APFS clone** — what a Finder duplicate makes — is two files sharing every
-  extent. Each reports its full size on disk, so a clone-blind scan can promise
-  gigabytes that do not exist.
+### A new look
 
-Tidy asks the kernel which bytes each copy actually owns and reports that. Clones
-and hardlinks are listed, marked as sharing their storage, and counted as zero,
-so the total on the button is the space you will really get back.
-
-Every duplicate set keeps its oldest copy and leaves it off the list entirely —
-so no sequence of clicks, Select All included, can remove the last copy of a
-file. Bundles like `.app` and `.photoslibrary` are stepped over rather than
-walked into, since a duplicated file inside one is not yours to delete on its
-own.
-
-Near-identical photos are not built yet, and the page says so.
-
-### The coverage note says how much of a sweep is real
-
-Smart Care and My Clutter both have names that sound more complete than they
-are, and both now carry the same note: which checks run, which are still coming,
-and a plain "4 of 7 checks built" so a clean result is not mistaken for a clean
-bill of health. Pending checks are marked with a clock rather than a cross —
-they have not failed, they have not shipped. It appears once per module and can
-be dismissed for good.
+- A new logo: a T made of two rounded bars. Release builds are violet, dev
+  builds amber.
+- The menu bar popovers are redesigned in the manner of Control Center: inset
+  rounded modules, ring gauges for CPU, memory and disk, segmented tabs.
+- Pages that open on an explanation now frame it as a note, the same way on
+  every page.
 
 ### Fixes
 
-- Module pages no longer overflow. A tall banner above the scan hero could push
-  it past the bottom of a short window; the hero now scrolls instead.
-- Smart Care no longer lists duplicates and large old files as unbuilt. They
-  exist, and it points at My Clutter the way it already points at Protection.
+- Touch ID for sudo and NTFS mounts no longer fail silently without Full Disk
+  Access. They say it is a privacy block and offer to open the setting — a
+  drive is only called hibernated when ntfs-3g actually says so.
+- Tidy now needs **macOS 12 or later** (was 11).
