@@ -4,6 +4,7 @@ import 'package:tidy/features/activity/presentation/activity_page.dart';
 import 'package:tidy/features/ai_usage/presentation/ai_usage_page.dart';
 import 'package:tidy/features/apps/presentation/screens/applications_page.dart';
 import 'package:tidy/features/clipboard/presentation/clipboard_page.dart';
+import 'package:tidy/features/all_tools/presentation/all_tools_page.dart';
 import 'package:tidy/features/clutter/presentation/clutter_page.dart';
 import 'package:tidy/features/dashboard/presentation/dashboard_page.dart';
 import 'package:tidy/features/installers/presentation/installers_page.dart';
@@ -48,12 +49,7 @@ Widget fullPageFor(
   AppDestination.network => const NetworkPage(),
   AppDestination.clutter => const ClutterPage(),
   AppDestination.spaceLens => const SpaceLensPage(),
-  AppDestination.allTools => const ComingSoonPage(
-    destination: AppDestination.allTools,
-    planned: [
-      'Every scanner listed on its own, for when the modules get in the way',
-    ],
-  ),
+  AppDestination.allTools => const AllToolsPage(),
   AppDestination.activity => const ActivityPage(),
   AppDestination.purge => const PurgePage(),
   AppDestination.installers => const InstallersPage(),

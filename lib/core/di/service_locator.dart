@@ -1,5 +1,6 @@
 import 'package:get_it/get_it.dart';
 import 'package:tidy/core/scanning/domain/protected_paths.dart';
+import 'package:tidy/core/scanning/domain/scan_toolbox.dart';
 import 'package:tidy/features/ntfs/logic/ntfs_bloc.dart';
 import 'package:tidy/features/menubar/data/services/menu_bar_service.dart';
 import 'package:tidy/core/platform/app_data_access_service.dart';
@@ -127,6 +128,22 @@ Future<void> setUpLocator({required bool includeUi}) async {
     ),
   );
   locator.registerLazySingleton<InstallerScanModule>(InstallerScanModule.new);
+
+  // ─── All Tools ───────────────────────────────────────────────────────────
+  // The leaf scanners, without the composites that bundle them. The same
+  // instances the modules use, so a scanner's caches are shared either way.
+  locator.registerLazySingleton<ScanToolbox>(
+    () => ScanToolbox([
+      locator<CleanupScanModule>(),
+      locator<DeveloperJunkModule>(),
+      locator<UnusedAppsModule>(),
+      locator<DuplicatesScanModule>(),
+      locator<LargeAndOldScanModule>(),
+      locator<DownloadsClutterScanModule>(),
+      locator<PurgeScanModule>(),
+      locator<InstallerScanModule>(),
+    ]),
+  );
 
   // ─── Performance ─────────────────────────────────────────────────────────
   // Singletons rather than per-page instances: each holds an icon cache, and

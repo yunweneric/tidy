@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:tidy/core/design/design.dart';
 import 'package:tidy/core/widgets/stat_tile.dart';
-import 'package:tidy/core/widgets/tidy_card.dart';
+import 'package:tidy/core/widgets/info_note.dart';
 
 /// What was looked at, what stood out, and what could not be checked.
 ///
@@ -75,24 +75,15 @@ class ProtectionCaveat extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return TidyCard(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(AppIcons.info, size: 17, color: colors.textSecondary),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Text(
-              '${Brand.name} has no list of known bad software, and never '
-              'downloads one. Everything here is a fact about a file already on '
-              'this Mac: who signed it, where it was installed from, and what it '
-              'can reach. A quiet page is not a clean bill of health.',
-              style: context.text.bodyM,
-            ),
-          ),
-        ],
-      ),
+    return InfoNote(
+      icon: AppIcons.info,
+      color: colors.textSecondary,
+      title: 'What these checks are',
+      message:
+          '${Brand.name} has no list of known bad software, and never '
+          'downloads one. Everything here is a fact about a file already on '
+          'this Mac: who signed it, where it was installed from, and what it '
+          'can reach. A quiet page is not a clean bill of health.',
     );
   }
 }

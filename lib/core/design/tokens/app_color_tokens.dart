@@ -96,7 +96,14 @@ class ModulePalette {
 
   /// The gradient a primary action wears on this module, so a call to action
   /// never sits on the page in a colour the page is not.
-  List<Color> get ramp => [lift, Color.lerp(lift, base, 0.35)!];
+  ///
+  /// On a light palette the ramp comes from [accent] instead. There [lift] is
+  /// a pastel — right for a pool of light behind the page, but white text on
+  /// it reads as a disabled button, and a gauge drawn in it all but vanishes.
+  List<Color> get ramp =>
+      base.computeLuminance() > 0.5
+          ? [Color.lerp(accent, lift, 0.18)!, accent]
+          : [lift, Color.lerp(lift, base, 0.35)!];
 
   static ModulePalette lerp(ModulePalette a, ModulePalette b, double t) =>
       ModulePalette(
@@ -127,6 +134,7 @@ class AppColorTokens extends ThemeExtension<AppColorTokens> {
     required this.surface,
     required this.surfaceOpaque,
     required this.surfaceGradient,
+    required this.surfaceHoverGradient,
     required this.surfaceRaised,
     required this.surfaceHover,
     required this.overlay,
@@ -196,6 +204,9 @@ class AppColorTokens extends ThemeExtension<AppColorTokens> {
   /// The card veil, lit slightly from the top-left and thinning toward the
   /// bottom so a card settles into the backdrop instead of ending on an edge.
   final List<Color> surfaceGradient;
+
+  /// [surfaceGradient] under the pointer, for a card that can be clicked.
+  final List<Color> surfaceHoverGradient;
 
   /// A surface on top of [surface] — inputs, nested rows, the segmented track.
   final Color surfaceRaised;
@@ -373,75 +384,76 @@ class AppColorTokens extends ThemeExtension<AppColorTokens> {
   /// Deep, saturated module colour with white laid over it. The signature look.
   factory AppColorTokens.dark() => const AppColorTokens(
     brightness: Brightness.dark,
-    canvas: Color(0xFF15112E),
-    canvasGradient: [Color(0xFF1B1440), Color(0xFF13102B)],
+    canvas: Color(0xFF15161B),
+    canvasGradient: [Color(0xFF18191F), Color(0xFF131418)],
     modulePalettes: {
       ModuleTone.brand: ModulePalette(
-        base: Color(0xFF17123A),
+        base: Color(0xFF15161B),
         lift: Color(0xFF5B45E0),
         accent: Color(0xFF8B79FF),
       ),
       ModuleTone.smartCare: ModulePalette(
-        base: Color(0xFF2E2C09),
-        lift: Color(0xFFBAB41E),
-        accent: Color(0xFFE4DC55),
+        base: Color(0xFF15161B),
+        lift: Color(0xFFA88A10),
+        accent: Color(0xFFE6C84A),
       ),
       ModuleTone.cleanup: ModulePalette(
-        base: Color(0xFF0A2A12),
+        base: Color(0xFF15161B),
         lift: Color(0xFF3F961B),
         accent: Color(0xFF6BC93F),
       ),
       ModuleTone.protection: ModulePalette(
-        base: Color(0xFF350A2B),
+        base: Color(0xFF15161B),
         lift: Color(0xFFC2229B),
         accent: Color(0xFFE45CBE),
       ),
       ModuleTone.performance: ModulePalette(
-        base: Color(0xFF361206),
+        base: Color(0xFF15161B),
         lift: Color(0xFFC4551B),
         accent: Color(0xFFE8823F),
       ),
       ModuleTone.applications: ModulePalette(
-        base: Color(0xFF0C1A4A),
+        base: Color(0xFF15161B),
         lift: Color(0xFF4632C8),
         accent: Color(0xFF7C6BF0),
       ),
       ModuleTone.clutter: ModulePalette(
-        base: Color(0xFF062B2B),
+        base: Color(0xFF15161B),
         lift: Color(0xFF12837B),
         accent: Color(0xFF3FC7B8),
       ),
       ModuleTone.spaceLens: ModulePalette(
-        base: Color(0xFF220848),
+        base: Color(0xFF15161B),
         lift: Color(0xFF7B27D6),
         accent: Color(0xFFA96BF5),
       ),
       ModuleTone.network: ModulePalette(
-        base: Color(0xFF04243D),
+        base: Color(0xFF15161B),
         lift: Color(0xFF0F6FA8),
         accent: Color(0xFF35B4E8),
       ),
       ModuleTone.aiUsage: ModulePalette(
-        base: Color(0xFF340B3C),
+        base: Color(0xFF15161B),
         lift: Color(0xFFAC2AC6),
         accent: Color(0xFFD466EA),
       ),
     },
-    glowStrength: 1,
-    pattern: Color(0x1FFFFFFF),
-    sidebar: Color(0x1A000000),
-    sidebarGradient: [Color(0x0D000000), Color(0x2E000000)],
-    surface: Color(0x14FFFFFF),
-    surfaceOpaque: Color(0xFF1B1832),
-    surfaceGradient: [Color(0x1AFFFFFF), Color(0x0DFFFFFF)],
-    surfaceRaised: Color(0x1FFFFFFF),
-    surfaceHover: Color(0x2EFFFFFF),
+    glowStrength: 0.22,
+    pattern: Color(0x0AFFFFFF),
+    sidebar: Color(0x26000000),
+    sidebarGradient: [Color(0x1F000000), Color(0x2E000000)],
+    surface: Color(0x0DFFFFFF),
+    surfaceOpaque: Color(0xFF1E1F25),
+    surfaceGradient: [Color(0x10FFFFFF), Color(0x0BFFFFFF)],
+    surfaceHoverGradient: [Color(0x1FFFFFFF), Color(0x0DFFFFFF)],
+    surfaceRaised: Color(0x17FFFFFF),
+    surfaceHover: Color(0x1FFFFFFF),
     overlay: Color(0xB3000000),
-    border: Color(0x24FFFFFF),
-    borderStrong: Color(0x52FFFFFF),
+    border: Color(0x1AFFFFFF),
+    borderStrong: Color(0x3DFFFFFF),
     textPrimary: Color(0xFFFFFFFF),
-    textSecondary: Color(0xC4FFFFFF),
-    textMuted: Color(0x8AFFFFFF),
+    textSecondary: Color(0xB8FFFFFF),
+    textMuted: Color(0x80FFFFFF),
     textOnAccent: Color(0xFFFFFFFF),
     accent: Color(0xFFA593FF),
     accentMuted: Color(0x33A593FF),
@@ -466,97 +478,118 @@ class AppColorTokens extends ThemeExtension<AppColorTokens> {
     shadow: Color(0x66000000),
   );
 
-  factory AppColorTokens.light() => const AppColorTokens(
+  /// The pale ground every light module is tinted from.
+  ///
+  /// A step darker than paper on purpose. The cards are frosted white veils,
+  /// and a veil can only read as a separate plane if the ground under it has
+  /// somewhere lighter to go.
+  static const Color _lightGround = Color(0xFFECEEF3);
+
+  /// A light module's palette, with its base pulled toward its own hue.
+  ///
+  /// The old light theme kept every module on the same near-white base and let
+  /// opaque white cards carry the page, which is why it read as a white app
+  /// with a coloured smudge in the corner. Tinting the base is what lets light
+  /// mode work the way dark does: the module colour *is* the window, and the
+  /// cards are a lighter patch of it rather than paper pasted on top.
+  static ModulePalette _lightPalette(Color lift, Color accent) => ModulePalette(
+    base: Color.lerp(_lightGround, lift, 0.17)!,
+    lift: lift,
+    accent: accent,
+  );
+
+  /// Pale, tinted module colour with frosted white laid over it — the light
+  /// counterpart of [AppColorTokens.dark], built the same way.
+  factory AppColorTokens.light() => AppColorTokens(
     brightness: Brightness.light,
-    canvas: Color(0xFFF3F1FD),
-    canvasGradient: [Color(0xFFF2EFFF), Color(0xFFF6F5FC)],
+    canvas: Color.lerp(_lightGround, const Color(0xFFBCA8FF), 0.17)!,
+    canvasGradient: [
+      Color.lerp(_lightGround, const Color(0xFFBCA8FF), 0.20)!,
+      Color.lerp(_lightGround, const Color(0xFFBCA8FF), 0.12)!,
+    ],
     modulePalettes: {
-      ModuleTone.brand: ModulePalette(
-        base: Color(0xFFE8E2FF),
-        lift: Color(0xFFBCA8FF),
-        accent: Color(0xFF5B45E0),
+      ModuleTone.brand: _lightPalette(
+        const Color(0xFFBCA8FF),
+        const Color(0xFF5B45E0),
       ),
-      ModuleTone.smartCare: ModulePalette(
-        base: Color(0xFFF7F2C6),
-        lift: Color(0xFFE2D97F),
-        accent: Color(0xFF7E7409),
+      ModuleTone.smartCare: _lightPalette(
+        const Color(0xFFE2D97F),
+        const Color(0xFF7E7409),
       ),
-      ModuleTone.cleanup: ModulePalette(
-        base: Color(0xFFDFF0DA),
-        lift: Color(0xFF9FD190),
-        accent: Color(0xFF3F8B1E),
+      ModuleTone.cleanup: _lightPalette(
+        const Color(0xFF9FD190),
+        const Color(0xFF3F8B1E),
       ),
-      ModuleTone.protection: ModulePalette(
-        base: Color(0xFFFBE0EF),
-        lift: Color(0xFFEBA6D2),
-        accent: Color(0xFFB51E88),
+      ModuleTone.protection: _lightPalette(
+        const Color(0xFFEBA6D2),
+        const Color(0xFFB51E88),
       ),
-      ModuleTone.performance: ModulePalette(
-        base: Color(0xFFFDE6CF),
-        lift: Color(0xFFF4BC8A),
-        accent: Color(0xFFB85218),
+      ModuleTone.performance: _lightPalette(
+        const Color(0xFFF4BC8A),
+        const Color(0xFFB85218),
       ),
-      ModuleTone.applications: ModulePalette(
-        base: Color(0xFFDFE8FC),
-        lift: Color(0xFFA5BDF3),
-        accent: Color(0xFF3E45C8),
+      ModuleTone.applications: _lightPalette(
+        const Color(0xFFA5BDF3),
+        const Color(0xFF3E45C8),
       ),
-      ModuleTone.clutter: ModulePalette(
-        base: Color(0xFFD7EDE9),
-        lift: Color(0xFF93D2C7),
-        accent: Color(0xFF0E7A72),
+      ModuleTone.clutter: _lightPalette(
+        const Color(0xFF93D2C7),
+        const Color(0xFF0E7A72),
       ),
-      ModuleTone.spaceLens: ModulePalette(
-        base: Color(0xFFE7DAFB),
-        lift: Color(0xFFBE9FF2),
-        accent: Color(0xFF6D28C4),
+      ModuleTone.spaceLens: _lightPalette(
+        const Color(0xFFBE9FF2),
+        const Color(0xFF6D28C4),
       ),
-      ModuleTone.network: ModulePalette(
-        base: Color(0xFFD9EBF7),
-        lift: Color(0xFF8FC4E6),
-        accent: Color(0xFF0A6C9E),
+      ModuleTone.network: _lightPalette(
+        const Color(0xFF8FC4E6),
+        const Color(0xFF0A6C9E),
       ),
-      ModuleTone.aiUsage: ModulePalette(
-        base: Color(0xFFF5DBFB),
-        lift: Color(0xFFE0A2EC),
-        accent: Color(0xFFA324BC),
+      ModuleTone.aiUsage: _lightPalette(
+        const Color(0xFFE0A2EC),
+        const Color(0xFFA324BC),
       ),
     },
-    // A pale backdrop has less room before a pool of light reads as a stain,
-    // so light mode uses a softer glow than dark.
-    glowStrength: 0.7,
-    pattern: Color(0x1A101319),
-    sidebar: Color(0x33FFFFFF),
-    sidebarGradient: [Color(0x4DFFFFFF), Color(0x1AFFFFFF)],
-    // Light mode does NOT blend its cards, and that is deliberate. A white
-    // veil over a dark base separates hard, which is why dark works; the same
-    // veil over a pale tint gives two near-identical values and the whole
-    // window turns to mud. So here the backdrop carries the colour and the
-    // cards are near-white and definite, with a real border under them.
-    surface: Color(0xF2FFFFFF),
-    surfaceOpaque: Color(0xFFFFFFFF),
-    surfaceGradient: [Color(0xFAFFFFFF), Color(0xE8FFFFFF)],
-    surfaceRaised: Color(0xE0FFFFFF),
-    // Black, not white: on a near-white card a lighter hover is invisible.
+    // The base is tinted now, so the pool of light can be stronger before it
+    // reads as a stain — it is the same hue as the ground, just brighter.
+    glowStrength: 0.5,
+    pattern: const Color(0x0D101319),
+    sidebar: const Color(0x0A101319),
+    sidebarGradient: const [Color(0x06101319), Color(0x0F101319)],
+    // Frosted, not opaque. The same veil idea as dark mode, inverted: white at
+    // a little over half strength, so a card takes the module's hue from the
+    // ground under it instead of sitting on the page as a white slab.
+    surface: const Color(0x99FFFFFF),
+    surfaceOpaque: const Color(0xFFFAFAFC),
+    surfaceGradient: const [Color(0xB8FFFFFF), Color(0x85FFFFFF)],
+    surfaceHoverGradient: const [Color(0xE0FFFFFF), Color(0xA8FFFFFF)],
+    // Inset rather than raised: on a frosted card the thing *inside* it — a
+    // search field, the segmented track, a nested row — reads best a shade
+    // darker, the way macOS draws its own grouped controls.
+    surfaceRaised: const Color(0x0C101319),
+    // Black, not white: on a frosted card a lighter hover is invisible.
     // Doubles as the neutral button pill, which comes out a light grey.
-    surfaceHover: Color(0x14101319),
-    overlay: Color(0x59101319),
-    border: Color(0x24101319),
-    borderStrong: Color(0x52101319),
-    textPrimary: Color(0xFF12151C),
-    textSecondary: Color(0xB0101319),
-    textMuted: Color(0x75101319),
-    textOnAccent: Color(0xFFFFFFFF),
-    accent: Color(0xFF5B45E0),
-    accentMuted: Color(0x1F5B45E0),
-    accentGradient: [Color(0xFF5B45E0), Color(0xFF2E6FE8), Color(0xFF15B8AC)],
-    safe: Color(0xFF15964F),
-    review: Color(0xFFB8720A),
-    risky: Color(0xFFD32F3D),
-    info: Color(0xFF0B84D6),
-    downstream: Color(0xFF0277BD),
-    upstream: Color(0xFF6A3FC0),
-    chartSeries: [
+    surfaceHover: const Color(0x12101319),
+    overlay: const Color(0x4D101319),
+    border: const Color(0x17101319),
+    borderStrong: const Color(0x47101319),
+    textPrimary: const Color(0xFF12151C),
+    textSecondary: const Color(0xB3101319),
+    textMuted: const Color(0x7A101319),
+    textOnAccent: const Color(0xFFFFFFFF),
+    accent: const Color(0xFF5B45E0),
+    accentMuted: const Color(0x1F5B45E0),
+    accentGradient: const [
+      Color(0xFF5B45E0),
+      Color(0xFF2E6FE8),
+      Color(0xFF15B8AC),
+    ],
+    safe: const Color(0xFF15964F),
+    review: const Color(0xFFB8720A),
+    risky: const Color(0xFFD32F3D),
+    info: const Color(0xFF0B84D6),
+    downstream: const Color(0xFF0277BD),
+    upstream: const Color(0xFF6A3FC0),
+    chartSeries: const [
       Color(0xFF2A78D6), // 1 blue
       Color(0xFFEB6834), // 2 orange
       Color(0xFF1BAF7A), // 3 aqua
@@ -566,8 +599,10 @@ class AppColorTokens extends ThemeExtension<AppColorTokens> {
       Color(0xFF4A3AA7), // 7 violet
       Color(0xFFE34948), // 8 red
     ],
-    chartOther: Color(0x66101319),
-    shadow: Color(0x1A101319),
+    chartOther: const Color(0x66101319),
+    // Tinted toward the ink, soft and wide: a frosted card lifts off the
+    // ground by a diffuse shadow, never a hard one.
+    shadow: const Color(0x12101319),
   );
 
   @override
@@ -583,6 +618,7 @@ class AppColorTokens extends ThemeExtension<AppColorTokens> {
     Color? surface,
     Color? surfaceOpaque,
     List<Color>? surfaceGradient,
+    List<Color>? surfaceHoverGradient,
     Color? surfaceRaised,
     Color? surfaceHover,
     Color? overlay,
@@ -617,6 +653,7 @@ class AppColorTokens extends ThemeExtension<AppColorTokens> {
       surface: surface ?? this.surface,
       surfaceOpaque: surfaceOpaque ?? this.surfaceOpaque,
       surfaceGradient: surfaceGradient ?? this.surfaceGradient,
+      surfaceHoverGradient: surfaceHoverGradient ?? this.surfaceHoverGradient,
       surfaceRaised: surfaceRaised ?? this.surfaceRaised,
       surfaceHover: surfaceHover ?? this.surfaceHover,
       overlay: overlay ?? this.overlay,
@@ -672,6 +709,7 @@ class AppColorTokens extends ThemeExtension<AppColorTokens> {
       surface: c(surface, other.surface),
       surfaceOpaque: c(surfaceOpaque, other.surfaceOpaque),
       surfaceGradient: g(surfaceGradient, other.surfaceGradient),
+      surfaceHoverGradient: g(surfaceHoverGradient, other.surfaceHoverGradient),
       surfaceRaised: c(surfaceRaised, other.surfaceRaised),
       surfaceHover: c(surfaceHover, other.surfaceHover),
       overlay: c(overlay, other.overlay),

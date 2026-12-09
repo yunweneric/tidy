@@ -112,11 +112,15 @@ enum AppDestination {
     blurb: 'See what is actually filling your disk.',
     tone: ModuleTone.spaceLens,
   ),
+
+  /// Moved out of [NavGroup.soon] when it stopped opening onto a roadmap.
+  ///
+  /// With the working modules: each row opens a scanner you can run.
   allTools(
     path: '/all-tools',
     label: 'All Tools',
     icon: AppIcons.allTools,
-    group: NavGroup.soon,
+    group: NavGroup.primary,
     blurb: 'Every scanner on its own, without the modules.',
   ),
 

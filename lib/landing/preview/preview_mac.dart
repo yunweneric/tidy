@@ -15,12 +15,7 @@ const int _gb = _mb * 1024;
 /// of its own — what it does is run the other modules — and Settings is built
 /// and is not worth a pane. Deriving one from the other would quietly label
 /// both as unfinished.
-const Set<AppDestination> kPlannedDestinations = {
-  AppDestination.clutter,
-  AppDestination.allTools,
-  AppDestination.activity,
-  AppDestination.assistant,
-};
+const Set<AppDestination> kPlannedDestinations = {AppDestination.assistant};
 
 /// Which screen the preview window is showing.
 ///

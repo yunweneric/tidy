@@ -162,14 +162,24 @@ class _PerformanceViewState extends State<_PerformanceView>
             title: AppDestination.performance.label,
             subtitle: AppDestination.performance.blurb,
             scrollable: false,
+            busy:
+                state.status == PerformanceStatus.loading ||
+                state.busyIds.isNotEmpty,
+            // Heavy Consumers has its own bloc and does not wait on launchd,
+            // so the page only blanks for the first read of the other two.
+            loading:
+                _section != _Section.heavyConsumers &&
+                        state.status != PerformanceStatus.ready &&
+                        state.status != PerformanceStatus.failed
+                    ? const PageLoading(
+                      'Reading what starts with your Mac…',
+                      message: 'Login items, launch agents and daemons.',
+                    )
+                    : null,
             actions: [
-              TextButton.icon(
-                onPressed:
-                    state.status == PerformanceStatus.loading
-                        ? null
-                        : () => bloc.add(const LoadPerformance(silent: true)),
-                icon: const Icon(AppIcons.refresh, size: 15),
-                label: const Text('Refresh'),
+              RefreshButton(
+                busy: state.status == PerformanceStatus.loading,
+                onPressed: () => bloc.add(const LoadPerformance(silent: true)),
               ),
             ],
             child: Column(
@@ -246,7 +256,7 @@ class _PerformanceViewState extends State<_PerformanceView>
     }
 
     if (state.status != PerformanceStatus.ready) {
-      return const Center(child: CircularProgressIndicator());
+      return const SizedBox.shrink();
     }
 
     return switch (_section) {

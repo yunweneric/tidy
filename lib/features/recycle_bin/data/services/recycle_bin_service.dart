@@ -79,10 +79,19 @@ class RecycleBinService {
   /// Routed through [SystemBridge] rather than the Recycle Bin's own channel so
   /// it passes the same `isRemovable` guard as every other deletion — which,
   /// among other things, refuses the trash folders themselves.
-  Future<RemovalResult> deleteForever(List<TrashItem> items) async {
-    final result = await SystemBridge.deleteItems([
-      for (final item in items) item.path,
-    ]);
+  Future<RemovalResult> deleteForever(
+    List<TrashItem> items, {
+    void Function(RemovalTick tick)? onBatch,
+  }) async {
+    final paths = [for (final item in items) item.path];
+    final result =
+        onBatch == null
+            ? await SystemBridge.deleteItems(paths)
+            : await SystemBridge.removeWithProgress(
+              paths,
+              toTrash: false,
+              onBatch: onBatch,
+            );
     await _ledger.forget(result.removed);
     return result;
   }

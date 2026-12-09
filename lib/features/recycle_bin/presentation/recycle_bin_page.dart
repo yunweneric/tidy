@@ -130,13 +130,12 @@ class _RecycleBinViewState extends State<_RecycleBinView>
                   )
                   : null,
           actions: [
-            TextButton.icon(
+            RefreshButton(
+              busy: state.status == RecycleBinStatus.loading,
               onPressed:
-                  state.status == RecycleBinStatus.loading || state.busy
+                  state.busy
                       ? null
                       : () => bloc.add(const LoadBin(silent: true)),
-              icon: const Icon(AppIcons.refresh, size: 15),
-              label: const Text('Refresh'),
             ),
             OutlinedButton.icon(
               onPressed:
@@ -155,7 +154,43 @@ class _RecycleBinViewState extends State<_RecycleBinView>
               ),
             ),
           ],
-          child: _body(context, state),
+          busy: state.busy || state.status == RecycleBinStatus.loading,
+          progress: state.task?.fraction,
+          loading:
+              state.status == RecycleBinStatus.initial ||
+                      state.status == RecycleBinStatus.loading
+                  ? const PageLoading(
+                    'Measuring what is in the Trash…',
+                    message:
+                        'Sizing every item, across every drive with a Trash.',
+                  )
+                  : null,
+          child: BusyOverlay(
+            busy: state.busy,
+            card:
+                state.task == null
+                    ? null
+                    : TaskProgressCard(
+                      title: state.task!.title,
+                      icon:
+                          state.task!.title == 'Putting back'
+                              ? AppIcons.putBack
+                              : AppIcons.delete,
+                      completed: state.task!.completed,
+                      total: state.task!.total,
+                      current: state.task!.current,
+                      bytes: state.task!.bytes,
+                      bytesLabel:
+                          state.task!.title == 'Putting back'
+                              ? 'restored'
+                              : 'freed',
+                      tone:
+                          state.task!.title == 'Putting back'
+                              ? null
+                              : context.colors.risky,
+                    ),
+            child: _body(context, state),
+          ),
         );
       },
     );
@@ -177,16 +212,7 @@ class _RecycleBinViewState extends State<_RecycleBinView>
 
     if (state.status == RecycleBinStatus.initial ||
         state.status == RecycleBinStatus.loading) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const CircularProgressIndicator(),
-            const SizedBox(height: AppSpacing.lg),
-            Text('Measuring what is in the Trash…', style: context.text.bodyM),
-          ],
-        ),
-      );
+      return const SizedBox.shrink();
     }
 
     if (state.isEmpty) return _emptyBin(context, state);

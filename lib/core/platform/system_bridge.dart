@@ -93,6 +93,27 @@ class RemovalFailure {
   final String error;
 }
 
+/// One step of [SystemBridge.removeWithProgress].
+class RemovalTick {
+  const RemovalTick({
+    required this.completed,
+    required this.total,
+    required this.current,
+    required this.justRemoved,
+  });
+
+  /// Paths dealt with so far, whether they went or failed.
+  final int completed;
+  final int total;
+
+  /// The path about to be worked on, or null once everything is done.
+  final String? current;
+
+  /// What the batch that just finished actually removed. Empty on the
+  /// "about to start" tick.
+  final List<String> justRemoved;
+}
+
 /// Outcome of a trash/delete request.
 class RemovalResult {
   const RemovalResult({
@@ -176,6 +197,68 @@ class SystemBridge {
   /// Permanently deletes [paths]. Nothing is recoverable afterwards.
   static Future<RemovalResult> deleteItems(List<String> paths) =>
       _remove('deleteItems', paths);
+
+  /// How many calls a progress-reporting removal is split into, at most.
+  ///
+  /// Enough that a long list moves visibly — every item is its own call up to
+  /// this many — and few enough that a selection of thousands is not thousands
+  /// of channel round trips.
+  static const int progressBatches = 40;
+
+  /// [trashItems] or [deleteItems], split into batches so [onBatch] can report
+  /// after each one.
+  ///
+  /// One call is marginally cheaper, but it says nothing until the last path
+  /// is done — and a removal that sits silent for twenty seconds looks hung.
+  /// [onBatch] is told before each batch what it is about to do (so a label can
+  /// name the item being worked on) and after it with what that batch removed.
+  static Future<RemovalResult> removeWithProgress(
+    List<String> paths, {
+    required bool toTrash,
+    required void Function(RemovalTick tick) onBatch,
+  }) async {
+    if (paths.isEmpty) return RemovalResult.empty;
+
+    final size = (paths.length / progressBatches).ceil().clamp(1, paths.length);
+    final removed = <String>[];
+    final failures = <RemovalFailure>[];
+    final trashedTo = <String, String>{};
+
+    for (var start = 0; start < paths.length; start += size) {
+      final end = (start + size).clamp(0, paths.length);
+      final batch = paths.sublist(start, end);
+
+      onBatch(
+        RemovalTick(
+          completed: start,
+          total: paths.length,
+          current: batch.first,
+          justRemoved: const [],
+        ),
+      );
+
+      final result =
+          toTrash ? await trashItems(batch) : await deleteItems(batch);
+      removed.addAll(result.removed);
+      failures.addAll(result.failures);
+      trashedTo.addAll(result.trashedTo);
+
+      onBatch(
+        RemovalTick(
+          completed: end,
+          total: paths.length,
+          current: end < paths.length ? paths[end] : null,
+          justRemoved: result.removed,
+        ),
+      );
+    }
+
+    return RemovalResult(
+      removed: removed,
+      failures: failures,
+      trashedTo: trashedTo,
+    );
+  }
 
   static Future<RemovalResult> _remove(
     String method,

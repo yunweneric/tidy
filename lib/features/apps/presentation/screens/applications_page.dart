@@ -93,11 +93,28 @@ class _ApplicationsPageState extends State<ApplicationsPage>
                       _currentPage = 1;
                     }),
               ),
-              _RefreshButton(
+              RefreshButton(
                 busy: loaded?.isRefreshing ?? state is AppsLoading,
                 onPressed: () => context.read<AppsBloc>().add(RefreshApps()),
               ),
             ],
+            busy:
+                state is AppsLoading ||
+                (loaded?.isRefreshing ?? false) ||
+                loaded?.removal != null,
+            progress:
+                loaded?.removal == null || loaded!.removal!.isIndeterminate
+                    ? null
+                    : loaded.removal!.fraction,
+            loading:
+                state is AppsLoading || state is AppsInitial
+                    ? const PageLoading(
+                      'Reading your applications…',
+                      message:
+                          'Sizing each bundle and checking when it was last '
+                          'opened.',
+                    )
+                    : null,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -198,20 +215,9 @@ class _ApplicationsPageState extends State<ApplicationsPage>
   }
 
   Widget _table(BuildContext context, AppsState state) {
+    // The first load is the scaffold's — see `loading` above.
     if (state is AppsLoading || state is AppsInitial) {
-      return SizedBox(
-        height: 420,
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const CircularProgressIndicator(),
-              const SizedBox(height: AppSpacing.lg),
-              Text('Reading your applications…', style: context.text.bodyM),
-            ],
-          ),
-        ),
-      );
+      return const SizedBox.shrink();
     }
 
     if (state is AppsError) {
@@ -644,29 +650,6 @@ class _IconTile extends StatelessWidget {
         borderRadius: AppRadii.mdAll,
       ),
       child: Icon(icon, size: 18, color: color),
-    );
-  }
-}
-
-class _RefreshButton extends StatelessWidget {
-  const _RefreshButton({required this.busy, required this.onPressed});
-
-  final bool busy;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return IconButton(
-      onPressed: busy ? null : onPressed,
-      tooltip: 'Rescan applications',
-      icon:
-          busy
-              ? const SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-              : const Icon(AppIcons.refresh, size: 18),
     );
   }
 }

@@ -85,14 +85,23 @@ class _AiUsageViewState extends State<_AiUsageView> {
           title: AppDestination.aiUsage.label,
           subtitle: AppDestination.aiUsage.blurb,
           scrollable: false,
+          busy: state.isLoading,
+          progress:
+              state.isLoading && state.filesTotal > 0 ? state.progress : null,
+          loading:
+              state.isLoading && state.report.isEmpty
+                  ? PageLoading(
+                    'Reading session logs…',
+                    message:
+                        state.filesTotal == 0
+                            ? 'Looking for them first.'
+                            : '${state.filesDone} of ${state.filesTotal} files',
+                  )
+                  : null,
           actions: [
-            TextButton.icon(
-              onPressed:
-                  state.isLoading
-                      ? null
-                      : () => bloc.add(const LoadAiUsage(refresh: true)),
-              icon: const Icon(AppIcons.refresh, size: 15),
-              label: const Text('Refresh'),
+            RefreshButton(
+              busy: state.isLoading,
+              onPressed: () => bloc.add(const LoadAiUsage(refresh: true)),
             ),
           ],
           child: _body(context, state, bloc),
@@ -103,7 +112,7 @@ class _AiUsageViewState extends State<_AiUsageView> {
 
   Widget _body(BuildContext context, AiUsageState state, AiUsageBloc bloc) {
     if (state.isLoading && state.report.isEmpty) {
-      return _Reading(state: state);
+      return const SizedBox.shrink();
     }
     if (state.hasNothing) return _empty(context, state);
 
@@ -151,47 +160,6 @@ class _AiUsageViewState extends State<_AiUsageView> {
                   'Usage.',
     ),
   );
-}
-
-/// The cold-read state.
-///
-/// Determinate on purpose. A first sweep reads every session log on the Mac,
-/// which can be a gigabyte and a half — an indeterminate spinner over that
-/// reads as a hang, and the file count is the one honest thing to show.
-class _Reading extends StatelessWidget {
-  const _Reading({required this.state});
-
-  final AiUsageState state;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final text = context.text;
-
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 380),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            GaugeRing(
-              progress: state.filesTotal == 0 ? null : state.progress,
-              size: 120,
-            ),
-            const SizedBox(height: AppSpacing.xl),
-            Text('Reading session logs', style: text.titleM),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              state.filesTotal == 0
-                  ? 'Looking for them first.'
-                  : '${state.filesDone} of ${state.filesTotal} files',
-              style: text.bodyM.copyWith(color: colors.textSecondary),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 class _Overview extends StatelessWidget {

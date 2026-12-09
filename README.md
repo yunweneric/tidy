@@ -16,7 +16,7 @@
 
 <p align="center"><a href="https://tidy.yunweneric.com"><img height="28" alt="Visit the landing page" src="https://img.shields.io/badge/Landing_page-tidy.yunweneric.com-8B79FF?style=for-the-badge&labelColor=1B1440" /></a>&nbsp;&nbsp;<a href="https://github.com/yunweneric/tidy/releases/latest"><img height="28" alt="Download for macOS" src="https://img.shields.io/badge/Download_for_macOS-1B1440?style=for-the-badge&logo=apple&logoColor=white" /></a></p>
 
-<p align="center"><img height="20" alt="Flutter" src="https://img.shields.io/badge/Flutter-3.38-02569B?style=flat-square&logo=flutter&logoColor=white" />&nbsp;<img height="20" alt="Dart" src="https://img.shields.io/badge/Dart-3.7-0175C2?style=flat-square&logo=dart&logoColor=white" />&nbsp;<img height="20" alt="Swift" src="https://img.shields.io/badge/Swift-AppKit-F05138?style=flat-square&logo=swift&logoColor=white" />&nbsp;<img height="20" alt="macOS 11 or later" src="https://img.shields.io/badge/macOS-11%2B-1B1440?style=flat-square&logo=apple&logoColor=white" />&nbsp;<a href="https://github.com/yunweneric/tidy/releases/latest"><img height="20" alt="Latest release" src="https://img.shields.io/github/v/release/yunweneric/tidy?style=flat-square&color=8B79FF" /></a>&nbsp;<a href="LICENSE"><img height="20" alt="GPL-3.0" src="https://img.shields.io/github/license/yunweneric/tidy?style=flat-square&color=8B79FF" /></a></p>
+<p align="center"><img height="20" alt="Flutter" src="https://img.shields.io/badge/Flutter-3.38-02569B?style=flat-square&logo=flutter&logoColor=white" />&nbsp;<img height="20" alt="Dart" src="https://img.shields.io/badge/Dart-3.7-0175C2?style=flat-square&logo=dart&logoColor=white" />&nbsp;<img height="20" alt="Swift" src="https://img.shields.io/badge/Swift-AppKit-F05138?style=flat-square&logo=swift&logoColor=white" />&nbsp;<img height="20" alt="macOS 12 or later" src="https://img.shields.io/badge/macOS-12%2B-1B1440?style=flat-square&logo=apple&logoColor=white" />&nbsp;<a href="https://github.com/yunweneric/tidy/releases/latest"><img height="20" alt="Latest release" src="https://img.shields.io/github/v/release/yunweneric/tidy?style=flat-square&color=8B79FF" /></a>&nbsp;<a href="LICENSE"><img height="20" alt="GPL-3.0" src="https://img.shields.io/github/license/yunweneric/tidy?style=flat-square&color=8B79FF" /></a></p>
 
 <br />
 
@@ -70,7 +70,8 @@ for the web from `lib/main_landing.dart`; see [The landing page](#the-landing-pa
 | **Space Lens** | A map of what is filling the disk, a folder at a time — home, Applications or any mounted drive | ✅ Built |
 | **NTFS Drives** | Read *and* write Windows-formatted drives: mount read-write, read-only, unmount, eject, repair, clear Windows hibernation, auto-mount on plug-in | ✅ Built |
 | **Protection** | Signatures and provenance for startup items, extensions and apps | ✅ Built |
-| **My Clutter** | Duplicates, similar photos, large and old files | ⏳ Planned |
+| **My Clutter** | Duplicates, large and old files, and forgotten downloads (similar photos still to come) | ✅ Built |
+| **All Tools** | Every scanner on its own — System Junk, Duplicates, Installers and the rest — without the module around it | ✅ Built |
 
 Planned modules are visible in the sidebar and say plainly that they are not
 built yet. None of them show a scan button that finds nothing — a cleaner
@@ -100,15 +101,27 @@ Run all asks once for all of them.
 ### NTFS drives
 
 macOS mounts NTFS read-only. NTFS Drives remounts a drive through
-[ntfs-3g](https://github.com/tuxera/ntfs-3g) on [macFUSE](https://macfuse.github.io)
-so Finder can write to it — the approach of [NTFSTool](https://github.com/ntfstool/ntfstool).
-Tidy installs neither; the page shows the two Homebrew commands until both are
-present:
+[ntfs-3g](https://github.com/tuxera/ntfs-3g) on [FUSE-T](https://www.fuse-t.org)
+so Finder can write to it — the approach of NTFSTool. FUSE-T runs file systems
+through a small local NFS server instead of a kernel extension, so there is
+nothing to allow in Recovery or Privacy & Security. Tidy installs none of it;
+the page shows the Homebrew commands until everything is present:
 
 ```sh
-brew install --cask macfuse            # then allow it in Privacy & Security
+brew install --cask fuse-t
+brew install --cask macfuse            # only so the formula below installs
 brew tap gromgit/fuse && brew install gromgit/fuse/ntfs-3g-mac
 ```
+
+Homebrew's ntfs-3g is linked against macFUSE, so Tidy keeps a copy of it
+retargeted at FUSE-T's library in `~/Library/Application Support/Tidy/ntfs/`
+and refreshes that copy when Homebrew updates ntfs-3g. macFUSE's extension
+never has to be approved: it is used only when FUSE-T is missing, or when the
+extension is already running.
+
+Mounting asks for the administrator password once. Unmount and Eject need no
+password, and clear the `._` files macOS's NFS client leaves next to files
+before the drive goes.
 
 Drives Windows left hibernated (or with Fast Startup on) are mounted read-only,
 since writing would corrupt the session Windows resumes into; the hibernation
@@ -255,7 +268,7 @@ because that would be no verification at all.
 
 ## Requirements
 
-- macOS 11 or later
+- macOS 12 or later
 - Flutter — developed on **3.38.10**. Note `.fvmrc` pins `3.35.7`, which is not
   installed locally; either `fvm install 3.35.7` or update the pin.
 - **Not sandboxed, and cannot be.** It reads `/Applications` and `~/Library`,

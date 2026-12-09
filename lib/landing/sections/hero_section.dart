@@ -339,7 +339,7 @@ class _ReleaseCaption extends StatelessWidget {
         if (release.assetFor(DownloadTarget.dmg)?.readableSize
             case final String size when size.isNotEmpty)
           size,
-        'macOS 11 or later',
+        'macOS 12 or later',
         release.publishedLabel,
       ].where((part) => part.isNotEmpty).join(' · '),
       ReleasePending() =>

@@ -12,6 +12,7 @@ import 'package:tidy/features/apps/logic/app_event.dart';
 import 'package:tidy/features/apps/logic/app_states.dart';
 import 'package:tidy/features/apps/presentation/widgets/app_icon.dart';
 import 'package:tidy/core/widgets/status_chip.dart';
+import 'package:tidy/core/widgets/task_progress.dart';
 import 'package:tidy/features/apps/utils/size_utils.dart';
 
 /// What the user approved in the preview.
@@ -228,20 +229,45 @@ class _UninstallConfirmDialogState extends State<UninstallConfirmDialog> {
             children: [
               ClipRRect(
                 borderRadius: AppRadii.xsAll,
-                child: LinearProgressIndicator(
-                  // A single path is one step, so a determinate bar would sit
-                  // at zero and then jump. Sweep instead.
-                  value: live.isIndeterminate ? null : live.fraction,
-                  minHeight: 6,
-                ),
+                // A single path is one step, so a determinate bar would sit at
+                // zero and then jump. Sweep instead.
+                child:
+                    live.isIndeterminate
+                        ? const LinearProgressIndicator(minHeight: 6)
+                        : TweenAnimationBuilder<double>(
+                          tween: Tween(end: live.fraction),
+                          duration: context.motion.normal,
+                          curve: context.motion.standard,
+                          builder:
+                              (context, value, _) => LinearProgressIndicator(
+                                value: value,
+                                minHeight: 6,
+                              ),
+                        ),
               ),
               const SizedBox(height: AppSpacing.md),
-              Text(
-                live.currentLabel == null
-                    ? 'Finishing up\u2026'
-                    : 'Removing ${live.currentLabel}',
-                style: context.text.bodyM,
-                overflow: TextOverflow.ellipsis,
+              Row(
+                children: [
+                  const Spinner(size: 12),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Text(
+                      live.currentLabel == null
+                          ? 'Finishing up\u2026'
+                          : 'Removing ${live.currentLabel}',
+                      style: context.text.bodyM,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  if (!live.isIndeterminate)
+                    Text(
+                      '${(live.fraction * 100).round()}%',
+                      style: context.text.titleS.copyWith(
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                ],
               ),
               const SizedBox(height: AppSpacing.lg),
               Text(

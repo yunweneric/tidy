@@ -5,6 +5,7 @@ import 'package:tidy/core/platform/app_data_access_service.dart';
 import 'package:tidy/core/platform/full_disk_access_service.dart';
 import 'package:tidy/core/settings/app_settings.dart';
 import 'package:tidy/core/widgets/fade_through.dart';
+import 'package:tidy/core/widgets/module_scaffold.dart';
 import 'package:tidy/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:tidy/features/shell/domain/app_destination.dart';
 import 'package:tidy/features/shell/presentation/shell_scaffold.dart';
@@ -85,7 +86,11 @@ StatefulShellBranch _branch(AppDestination destination, PageBuilder pageFor) {
             (context, state) => FadePage(
               key: state.pageKey,
               name: destination.name,
-              child: pageFor(destination, state),
+              child: PageIdentity(
+                icon: destination.icon,
+                tone: destination.tone,
+                child: pageFor(destination, state),
+              ),
             ),
       ),
     ],

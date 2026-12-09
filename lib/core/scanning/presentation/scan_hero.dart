@@ -60,7 +60,10 @@ class ScanHero extends StatelessWidget {
     // without scrolling, so everything vertical steps down a size.
     final layout = context.layout;
     final short = layout.short || layout.isCompact;
-    final ring = layout.scanRing;
+    // At rest the ring is an emblem, not a readout, so it steps down a size
+    // and leaves the headline and the button to lead.
+    final ring =
+        scanning || bytes != null ? layout.scanRing : layout.scanRing * 0.72;
     final gap = short ? AppSpacing.lg : AppSpacing.xl;
 
     return Center(
@@ -84,7 +87,7 @@ class ScanHero extends StatelessWidget {
                       shape: BoxShape.circle,
                       gradient: RadialGradient(
                         colors: [
-                          lift.withValues(alpha: 0.34),
+                          lift.withValues(alpha: 0.12),
                           lift.withValues(alpha: 0),
                         ],
                       ),

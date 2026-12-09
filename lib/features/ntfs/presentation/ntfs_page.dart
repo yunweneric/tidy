@@ -34,19 +34,30 @@ class NtfsPage extends StatelessWidget {
           return ModuleScaffold(
             title: AppDestination.ntfs.label,
             subtitle: AppDestination.ntfs.blurb,
+            scrollable: false,
+            busy:
+                state.status == NtfsStatus.initial ||
+                state.status == NtfsStatus.loading,
             actions: [
-              OutlineActionButton(
+              RefreshButton(
                 key: const ValueKey('ntfs-refresh'),
-                label: 'Refresh',
-                icon: AppIcons.refresh,
+                busy:
+                    state.status == NtfsStatus.initial ||
+                    state.status == NtfsStatus.loading,
                 onPressed: () => bloc.add(const NtfsRefreshed()),
               ),
             ],
+            loading:
+                state.status == NtfsStatus.initial ||
+                        state.status == NtfsStatus.loading
+                    ? const PageLoading(
+                      'Looking for Windows drives…',
+                      message: 'Checking every mounted volume for NTFS.',
+                    )
+                    : null,
             child: switch (state.status) {
-              NtfsStatus.initial || NtfsStatus.loading => const Padding(
-                padding: EdgeInsets.only(top: AppSpacing.huge),
-                child: Center(child: CircularProgressIndicator()),
-              ),
+              NtfsStatus.initial ||
+              NtfsStatus.loading => const SizedBox.shrink(),
               NtfsStatus.failed => EmptyState(
                 icon: AppIcons.error,
                 accent: context.colors.risky,
@@ -105,67 +116,92 @@ class _Body extends StatelessWidget {
     final colors = context.colors;
     final writable = state.volumes.where((v) => v.state.name == 'readWrite');
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          'macOS reads Windows (NTFS) drives but will not write to them. Tidy '
-          'remounts them through ntfs-3g so Finder can copy, rename and delete '
-          'as on any other drive. Mounting asks for your administrator '
-          'password in macOS’s own dialog.',
-          style: context.text.bodyM,
-        ),
+    final children = <Widget>[
+      const InfoNote(
+        title: 'Write to Windows drives',
+        message:
+            'macOS reads Windows (NTFS) drives but will not write to them. '
+            'Tidy remounts them through ntfs-3g so Finder can copy, rename '
+            'and delete as on any other drive. Mounting asks for your '
+            'administrator password in macOS’s own dialog.',
+      ),
+      const SizedBox(height: AppSpacing.lg),
+      if (!state.environment.ready) ...[
+        NtfsSetupCard(environment: state.environment),
         const SizedBox(height: AppSpacing.lg),
-        if (!state.environment.ready) ...[
-          NtfsSetupCard(environment: state.environment),
-          const SizedBox(height: AppSpacing.lg),
-        ],
-        if (state.environment.ready && state.fuseBlocked) ...[
-          const _FuseBlockedCard(),
-          const SizedBox(height: AppSpacing.lg),
-        ],
-        if (state.volumes.isEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: AppSpacing.xxl),
-            child: EmptyState(
-              icon: AppIcons.ntfs,
-              title: 'No NTFS drives connected',
-              message:
-                  'Plug in a drive formatted for Windows and it appears here '
-                  'on its own.',
-              accent: colors.textMuted,
+      ],
+      if (state.environment.ready && state.fuseBlocked) ...[
+        const _FuseBlockedCard(),
+        const SizedBox(height: AppSpacing.lg),
+      ],
+      if (state.volumes.isEmpty)
+        // Takes the rest of the page so the empty state sits in its middle
+        // rather than just under the note.
+        const Expanded(
+          child: EmptyState(
+            icon: AppIcons.ntfs,
+            title: 'No NTFS drives connected',
+            message:
+                'Plug in a drive formatted for Windows and it appears here '
+                'on its own.',
+          ),
+        )
+      else ...[
+        Row(
+          children: [
+            Text(
+              '${state.volumes.length} '
+              '${state.volumes.length == 1 ? 'drive' : 'drives'}',
+              style: context.text.titleS,
             ),
-          )
-        else ...[
-          Row(
-            children: [
-              Text(
-                '${state.volumes.length} '
-                '${state.volumes.length == 1 ? 'drive' : 'drives'}',
-                style: context.text.titleS,
+            const SizedBox(width: AppSpacing.sm),
+            if (writable.isNotEmpty)
+              StatusChip(
+                label: '${writable.length} writable',
+                color: colors.safe,
+                icon: AppIcons.writable,
               ),
-              const SizedBox(width: AppSpacing.sm),
-              if (writable.isNotEmpty)
-                StatusChip(
-                  label: '${writable.length} writable',
-                  color: colors.safe,
-                  icon: AppIcons.writable,
-                ),
-            ],
+          ],
+        ),
+        const SizedBox(height: AppSpacing.md),
+        for (final volume in state.volumes) ...[
+          NtfsVolumeCard(
+            key: ValueKey('ntfs-volume-${volume.device}'),
+            volume: volume,
+            ready: state.environment.ready,
+            canRepair: state.environment.ntfsfix != null,
+            busyLabel: state.busyLabel(volume.device),
           ),
           const SizedBox(height: AppSpacing.md),
-          for (final volume in state.volumes) ...[
-            NtfsVolumeCard(
-              key: ValueKey('ntfs-volume-${volume.device}'),
-              volume: volume,
-              ready: state.environment.ready,
-              canRepair: state.environment.ntfsfix != null,
-              busyLabel: state.busyLabel(volume.device),
-            ),
-            const SizedBox(height: AppSpacing.md),
-          ],
         ],
       ],
+    ];
+
+    // Empty: one screen, the empty state centred in what the note leaves.
+    // Otherwise the drives scroll. `_FitOrScroll` would do both, but the setup
+    // card can be tall, and the min-height trick needs an intrinsic pass the
+    // volume cards should not have to pay for.
+    if (state.volumes.isEmpty) {
+      return LayoutBuilder(
+        builder:
+            (context, constraints) => SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: IntrinsicHeight(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: children,
+                  ),
+                ),
+              ),
+            ),
+      );
+    }
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      ),
     );
   }
 }

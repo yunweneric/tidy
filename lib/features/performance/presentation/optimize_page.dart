@@ -47,6 +47,17 @@ class OptimizePage extends StatelessWidget {
               title: AppDestination.optimize.label,
               subtitle: AppDestination.optimize.blurb,
               scrollable: false,
+              busy:
+                  state.status == PerformanceStatus.loading ||
+                  state.busyIds.isNotEmpty,
+              loading:
+                  state.status == PerformanceStatus.ready ||
+                          state.status == PerformanceStatus.failed
+                      ? null
+                      : const PageLoading(
+                        'Checking upkeep tasks…',
+                        message: 'Seeing which of them this Mac can run.',
+                      ),
               child:
                   state.status == PerformanceStatus.ready
                       ? MaintenanceSection(state: state)
@@ -57,7 +68,7 @@ class OptimizePage extends StatelessWidget {
                         title: 'That did not work',
                         message: state.error,
                       )
-                      : const Center(child: CircularProgressIndicator()),
+                      : const SizedBox.shrink(),
             ),
       ),
     );

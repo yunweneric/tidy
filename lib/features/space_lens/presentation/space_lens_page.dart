@@ -67,6 +67,9 @@ class _SpaceLensPageState extends State<SpaceLensPage> {
   SpaceEntry? _selected;
   bool _busy = false;
 
+  /// What is being moved to the Trash, while [_busy].
+  SpaceEntry? _removing;
+
   String? get _path => _trail.isEmpty ? null : _trail.last;
 
   @override
@@ -183,11 +186,15 @@ class _SpaceLensPageState extends State<SpaceLensPage> {
     );
     if (!confirmed || !mounted) return;
 
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _removing = entry;
+    });
     final removed = await _service.moveToTrash(entry);
     if (!mounted) return;
     setState(() {
       _busy = false;
+      _removing = null;
       if (removed) _selected = null;
     });
 
@@ -212,6 +219,12 @@ class _SpaceLensPageState extends State<SpaceLensPage> {
 
   String _short(String path) => collapseHome(path, kHomeDir);
 
+  double? get _progressFraction {
+    final p = _progress;
+    if (p == null || p.total <= 0) return null;
+    return (p.measured / p.total).clamp(0.0, 1.0);
+  }
+
   @override
   Widget build(BuildContext context) {
     final level = _level;
@@ -220,6 +233,8 @@ class _SpaceLensPageState extends State<SpaceLensPage> {
       title: AppDestination.spaceLens.label,
       subtitle: AppDestination.spaceLens.blurb,
       scrollable: false,
+      busy: _busy || _progress != null,
+      progress: _progressFraction,
       actions: [
         SegmentedTabs(
           key: const ValueKey('space-lens-roots'),
@@ -229,10 +244,11 @@ class _SpaceLensPageState extends State<SpaceLensPage> {
               _progress != null ? (_) {} : (index) => _openRoot(_roots[index]),
         ),
         const SizedBox(width: AppSpacing.sm),
-        OutlineActionButton(
-          icon: AppIcons.refresh,
+        RefreshButton(
           label: 'Rescan',
-          onPressed: _progress == null && !_busy ? _rescan : null,
+          busyLabel: 'Measuring…',
+          busy: _progress != null,
+          onPressed: _busy ? null : _rescan,
         ),
       ],
       child: Column(
@@ -244,7 +260,23 @@ class _SpaceLensPageState extends State<SpaceLensPage> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(child: _map(level)),
+                Expanded(
+                  child: BusyOverlay(
+                    busy: _busy,
+                    card:
+                        _removing == null
+                            ? null
+                            : TaskProgressCard(
+                              title: 'Moving to the Trash',
+                              icon: AppIcons.trash,
+                              current: _removing!.name,
+                              bytes: _removing!.sizeBytes,
+                              bytesLabel: 'to the Trash',
+                              width: 400,
+                            ),
+                    child: _map(level),
+                  ),
+                ),
                 const SizedBox(width: AppSpacing.lg),
                 SizedBox(
                   width: 320,

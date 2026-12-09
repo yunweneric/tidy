@@ -25,7 +25,7 @@ class AmbientBackground extends StatelessWidget {
     required this.child,
     this.tone,
     this.intensity = 1,
-    this.pattern = true,
+    this.pattern = false,
   });
 
   final Widget child;
@@ -184,7 +184,7 @@ class _Backdrop extends StatelessWidget {
             end: Alignment.bottomRight,
             colors: [
               palette.base,
-              Color.lerp(palette.base, palette.lift, 0.18)!,
+              Color.lerp(palette.base, palette.lift, 0.035)!,
               palette.base,
             ],
           ),

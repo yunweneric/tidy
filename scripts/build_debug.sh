@@ -9,9 +9,7 @@
 # duplicates.
 #
 # `flutter build macos` is unreliable on this machine, so this drives
-# xcodebuild directly, the same way the Flutter tool would. The deployment
-# target is raised to 12.0 because the current Xcode no longer builds for the
-# 10.15/11.0 the Pods and Runner projects still declare.
+# xcodebuild directly, the same way the Flutter tool would.
 #
 # Usage: scripts/build_debug.sh [--launch]
 set -euo pipefail
@@ -36,7 +34,6 @@ if ! xcrun xcodebuild \
   OBJROOT="$DERIVED/Build/Intermediates.noindex" \
   SYMROOT="$DERIVED/Build/Products" \
   COMPILER_INDEX_STORE_ENABLE=NO \
-  MACOSX_DEPLOYMENT_TARGET=12.0 \
   build >"$LOG" 2>&1; then
   grep -E "error:|\*\* BUILD" "$LOG" | sort -u | head -40
   echo "Build failed — full log: $LOG"

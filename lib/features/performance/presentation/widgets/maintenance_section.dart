@@ -248,10 +248,18 @@ class _TaskCard extends StatelessWidget {
               alignment: Alignment.centerRight,
               child:
                   busy
-                      ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ? Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Spinner(size: 14),
+                          const SizedBox(width: AppSpacing.sm),
+                          Text(
+                            'Running…',
+                            style: context.text.label.copyWith(
+                              color: context.colors.accent,
+                            ),
+                          ),
+                        ],
                       )
                       : OutlinedButton(
                         key: ValueKey('optimize-run-${task.id}'),

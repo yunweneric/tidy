@@ -322,6 +322,12 @@ def main() -> None:
     (ROOT / "web" / "favicon.svg").write_text(favicon(FLAVORS["prod"]))
     print("  web/favicon.svg")
 
+    # Linux's window icon: `flutter_launcher_icons` has no Linux target, so it
+    # is rendered here.
+    render(SRC / "app_icon_macos.svg",
+           ROOT / "linux" / "runner" / "resources" / "app_icon.png", 256)
+    print("  linux/runner/resources/app_icon.png  256px")
+
     # The status item ships straight into the macOS asset catalog: AppKit wants
     # 1x and 2x, and no other size. One image for both flavours — it is a
     # template, so AppKit paints it whatever colour the menu bar needs.

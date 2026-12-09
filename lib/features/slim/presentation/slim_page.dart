@@ -7,6 +7,8 @@ import 'package:tidy/core/platform/system_bridge.dart';
 import 'package:tidy/core/utils/byte_format.dart';
 import 'package:tidy/core/widgets/empty_state.dart';
 import 'package:tidy/core/widgets/module_scaffold.dart';
+import 'package:tidy/core/widgets/stat_tile.dart';
+import 'package:tidy/core/widgets/task_progress.dart';
 import 'package:tidy/core/widgets/tidy_card.dart';
 import 'package:tidy/features/shell/domain/app_destination.dart';
 import 'package:tidy/features/slim/data/slim_bridge.dart';
@@ -90,11 +92,19 @@ class _SlimPageState extends State<SlimPage> {
       title: AppDestination.slim.label,
       subtitle: AppDestination.slim.blurb,
       scrollable: false,
+      busy: (apps == null && _error == null) || _working != null,
+      loading:
+          apps == null && _error == null
+              ? const PageLoading(
+                'Looking for Intel code…',
+                message:
+                    'Checking which of your apps carry code this Mac never runs.',
+              )
+              : null,
       actions: [
-        TextButton.icon(
-          onPressed: apps == null || _working != null ? null : _load,
-          icon: const Icon(AppIcons.refresh, size: 15),
-          label: const Text('Refresh'),
+        RefreshButton(
+          busy: apps == null && _error == null,
+          onPressed: _working != null ? null : _load,
         ),
       ],
       child:
@@ -106,7 +116,7 @@ class _SlimPageState extends State<SlimPage> {
                 message: _error,
               )
               : apps == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const SizedBox.shrink()
               : apps.isEmpty
               ? const EmptyState(
                 icon: AppIcons.check,
@@ -119,14 +129,10 @@ class _SlimPageState extends State<SlimPage> {
               : Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    '${apps.length} ${apps.length == 1 ? 'app carries' : 'apps carry'} '
-                    '${formatBytes(total)} of Intel code this Mac never runs.',
-                    style: context.text.bodyM.copyWith(
-                      color: context.colors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
+                  _Summary(apps: apps, total: total),
+                  const SizedBox(height: AppSpacing.xl),
+                  Text('Apps with Intel code', style: context.text.titleS),
+                  const SizedBox(height: AppSpacing.sm),
                   Expanded(
                     child: ListView.separated(
                       itemCount: apps.length,
@@ -144,6 +150,7 @@ class _SlimPageState extends State<SlimPage> {
     final icon = _icons[app.path];
     final busy = _working == app.path;
     return TidyCard(
+      selected: busy,
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.lg,
         vertical: AppSpacing.md,
@@ -179,10 +186,18 @@ class _SlimPageState extends State<SlimPage> {
           Text(formatBytes(app.intelBytes), style: context.text.titleS),
           const SizedBox(width: AppSpacing.lg),
           if (busy)
-            const SizedBox(
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(strokeWidth: 2),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Spinner(size: 14),
+                const SizedBox(width: AppSpacing.sm),
+                Text(
+                  'Slimming…',
+                  style: context.text.label.copyWith(
+                    color: context.colors.accent,
+                  ),
+                ),
+              ],
             )
           else
             OutlinedButton(
@@ -192,6 +207,55 @@ class _SlimPageState extends State<SlimPage> {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// What the page found, as three figures rather than one sentence.
+///
+/// The sentence it replaces said all of this, but as prose above a list it
+/// was the least prominent thing on the page — and it is the answer to the
+/// only question the page exists for.
+class _Summary extends StatelessWidget {
+  const _Summary({required this.apps, required this.total});
+
+  final List<SlimCandidate> apps;
+  final int total;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final open = apps.where((app) => app.running).length;
+
+    return Row(
+      children: [
+        Expanded(
+          child: StatTile(
+            label: 'Intel code you can remove',
+            value: formatBytes(total),
+            icon: AppIcons.slim,
+            color: colors.accent,
+          ),
+        ),
+        const SizedBox(width: AppSpacing.lg),
+        Expanded(
+          child: StatTile(
+            label: apps.length == 1 ? 'App carries it' : 'Apps carry it',
+            value: '${apps.length}',
+            icon: AppIcons.applications,
+            color: colors.info,
+          ),
+        ),
+        const SizedBox(width: AppSpacing.lg),
+        Expanded(
+          child: StatTile(
+            label: 'Open — quit them to slim',
+            value: '$open',
+            icon: AppIcons.activity,
+            color: open == 0 ? colors.safe : colors.review,
+          ),
+        ),
+      ],
     );
   }
 }

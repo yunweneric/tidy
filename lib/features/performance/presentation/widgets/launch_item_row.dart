@@ -163,12 +163,18 @@ class _LaunchItemRowState extends State<LaunchItemRow> {
     final item = widget.item;
 
     if (widget.busy) {
-      return const Align(
+      return Align(
         alignment: Alignment.centerRight,
-        child: SizedBox(
-          width: 16,
-          height: 16,
-          child: CircularProgressIndicator(strokeWidth: 2),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Spinner(size: 14),
+            const SizedBox(width: AppSpacing.sm),
+            Text(
+              'Working…',
+              style: context.text.label.copyWith(color: colors.accent),
+            ),
+          ],
         ),
       );
     }
