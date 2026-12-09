@@ -172,6 +172,7 @@ class NtfsEnvironment extends Equatable {
     this.ntfsfix,
     this.macFuseVersion,
     this.homebrew = false,
+    this.fuseT = false,
   });
 
   factory NtfsEnvironment.fromMap(Map<String, dynamic> m) => NtfsEnvironment(
@@ -180,6 +181,7 @@ class NtfsEnvironment extends Equatable {
     ntfsfix: m['ntfsfix'] as String?,
     macFuseVersion: m['macFuseVersion'] as String?,
     homebrew: m['homebrew'] as bool? ?? false,
+    fuseT: m['fuseT'] as bool? ?? false,
   );
 
   static const unknown = NtfsEnvironment(macFuse: false);
@@ -192,8 +194,13 @@ class NtfsEnvironment extends Equatable {
   final String? macFuseVersion;
   final bool homebrew;
 
-  /// Both halves of read-write support are present.
-  bool get ready => macFuse && ntfs3g != null;
+  /// FUSE-T is installed: FUSE without a kernel extension, so read-write
+  /// needs nothing allowed in Recovery or Privacy & Security.
+  final bool fuseT;
+
+  /// Both halves of read-write support are present: ntfs-3g, and a FUSE
+  /// layer for it — FUSE-T or macFUSE.
+  bool get ready => (fuseT || macFuse) && ntfs3g != null;
 
   @override
   List<Object?> get props => [
@@ -202,6 +209,7 @@ class NtfsEnvironment extends Equatable {
     ntfsfix,
     macFuseVersion,
     homebrew,
+    fuseT,
   ];
 }
 

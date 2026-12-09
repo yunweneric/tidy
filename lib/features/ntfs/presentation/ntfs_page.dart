@@ -208,7 +208,7 @@ class _FuseBlockedCard extends StatelessWidget {
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
-                  'macFUSE needs to be allowed once',
+                  'Install FUSE-T to write to NTFS',
                   style: context.text.titleS,
                 ),
               ),
@@ -216,8 +216,35 @@ class _FuseBlockedCard extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            'Writing to NTFS runs through macFUSE’s system extension, and '
-            'macOS has not allowed it yet. On a Mac with Apple silicon:',
+            'macFUSE’s kernel extension is not allowed on this Mac, so the '
+            'drive could not be opened for writing. FUSE-T does the same job '
+            'without a kernel extension — nothing to allow in Recovery or '
+            'Privacy & Security. Install it, then choose Mount read-write '
+            'again:',
+            style: context.text.bodyM,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Container(
+            key: const ValueKey('ntfs-fuse-t-command'),
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.sm,
+            ),
+            decoration: BoxDecoration(
+              color: colors.surfaceRaised,
+              borderRadius: AppRadii.mdAll,
+              border: Border.all(color: colors.border),
+            ),
+            child: SelectableText(
+              'brew install --cask fuse-t',
+              style: context.text.mono,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            'Or keep macFUSE and allow its kernel extension. On a Mac with '
+            'Apple silicon:',
             style: context.text.bodyM,
           ),
           const SizedBox(height: AppSpacing.sm),

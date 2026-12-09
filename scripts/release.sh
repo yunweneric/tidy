@@ -33,6 +33,9 @@
 #
 # scripts/build_dmg.sh still exists and is still the right tool for a quick
 # ad-hoc local build. This is the signed path.
+#
+# However it ends, this leaves only two copies of Tidy on the Mac — the one in
+# /Applications and the debug build — via scripts/prune_app_copies.sh.
 
 set -euo pipefail
 
@@ -56,7 +59,7 @@ for arg in "$@"; do
     --skip-build)    SKIP_BUILD=true ;;
     --skip-notarize) SKIP_NOTARIZE=true ;;
     --publish)       PUBLISH=true ;;
-    -h|--help)       sed -n '2,37p' "$0"; exit 0 ;;
+    -h|--help)       sed -n '2,40p' "$0"; exit 0 ;;
     *) echo "Unknown option: $arg" >&2; exit 1 ;;
   esac
 done
@@ -107,6 +110,27 @@ fi
 ZIP_PATH="$DIST_DIR/$APP_NAME-$VERSION-macos.zip"
 DMG_PATH="$DIST_DIR/$APP_NAME-$VERSION.dmg"
 SUBMIT_ZIP="$DIST_DIR/.$APP_NAME-$VERSION-submit.zip"
+
+# ─── Leave two copies of Tidy, however this ends ─────────────────────────────
+# Packaging builds a third Tidy.app under build/macos/…/Release, and Spotlight
+# and Launchpad list it next to the installed app and the debug build. Once the
+# zip and DMG exist it has served its purpose, so a finished release deletes it.
+# A failed one keeps it on disk for a --skip-build retry, but still takes it out
+# of Launch Services. scripts/prune_app_copies.sh does the rest.
+
+RELEASE_OK=false
+cleanup() {
+  local status=$?
+  [[ -n "${STAGING:-}" ]] && rm -rf "$STAGING"
+  echo "==> Tidying up app copies"
+  if [[ "$RELEASE_OK" == true ]]; then
+    "$REPO_ROOT/scripts/prune_app_copies.sh" || true
+  else
+    "$REPO_ROOT/scripts/prune_app_copies.sh" --unregister-only "$APP_PATH" || true
+  fi
+  return $status
+}
+trap cleanup EXIT
 
 # ─── Build ───────────────────────────────────────────────────────────────────
 # xcodebuild directly rather than `flutter build macos`. The wrapper fails on
@@ -242,8 +266,8 @@ ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" "$ZIP_PATH"
 # ─── The DMG ─────────────────────────────────────────────────────────────────
 
 echo "==> Building $DMG_PATH"
+# Removed by cleanup() above, with everything else this leaves behind.
 STAGING="$(mktemp -d "${TMPDIR:-/tmp}/${APP_NAME}-dmg.XXXXXX")"
-trap 'rm -rf "$STAGING"' EXIT
 # ditto rather than cp -R: the staged copy has to keep the signature and the
 # stapled ticket.
 ditto "$APP_PATH" "$STAGING/$APP_NAME.app"
@@ -298,6 +322,8 @@ if [[ "$PUBLISH" == true ]]; then
     --target "$(git rev-parse --abbrev-ref HEAD)" \
     "$ZIP_PATH" "$DMG_PATH" "$DIST_DIR/SHA256SUMS.txt"
 fi
+
+RELEASE_OK=true
 
 cat <<EOF
 

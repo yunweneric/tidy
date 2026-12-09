@@ -106,6 +106,95 @@ enum NtfsChannel {
       .contains { $0.hasPrefix("macfuse") } ?? false
   }
 
+  // MARK: FUSE-T
+
+  /// FUSE-T: FUSE without a kernel extension. It serves the file system over a
+  /// local NFS server (`go-nfsv4`) that macOS mounts itself, so read-write
+  /// works on Apple Silicon without Reduced Security or approving anything in
+  /// Recovery. `brew install --cask fuse-t`.
+  private static let fuseTLibrary = "/usr/local/lib/libfuse-t.dylib"
+
+  static var fuseTInstalled: Bool {
+    FileManager.default.fileExists(atPath: fuseTLibrary)
+  }
+
+  /// The macFUSE library Homebrew's ntfs-3g is linked against, and FUSE-T's.
+  /// Same length, byte for byte — which is what lets [fuseTNtfs3g] retarget
+  /// the binary by rewriting the path in place, without Xcode's tools.
+  private static let macFuseLibraryPath = Array("/usr/local/lib/libfuse.2.dylib".utf8)
+  private static let fuseTLibraryPath = Array("/usr/local/lib/libfuse-t.dylib".utf8)
+
+  /// An ntfs-3g that talks to FUSE-T. Homebrew only builds ntfs-3g against
+  /// macFUSE, but FUSE-T implements the same libfuse API, so a copy of that
+  /// binary with its library path pointed at FUSE-T works unchanged. The copy
+  /// lives in Tidy's support folder and is remade whenever Homebrew's ntfs-3g
+  /// changes.
+  static func fuseTNtfs3g() -> String? {
+    guard fuseTInstalled, let source = tool("ntfs-3g"),
+          let original = FileManager.default.contents(atPath: source)
+    else { return nil }
+    var bytes = [UInt8](original)
+    // Already a FUSE-T build: use it as it is.
+    if indexOf(fuseTLibraryPath, in: bytes, from: 0) != nil { return source }
+
+    let fm = FileManager.default
+    guard let support = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else { return nil }
+    let dir = support.appendingPathComponent(AppSupport.directoryName).appendingPathComponent("ntfs")
+    let target = dir.appendingPathComponent("ntfs-3g-fuse-t").path
+    let stamp = dir.appendingPathComponent("ntfs-3g-fuse-t.source").path
+
+    // Remade only when the Homebrew binary differs from the one it came from.
+    let sourceStamp = "\(source)\n\(original.count)\n\((try? fm.attributesOfItem(atPath: source)[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0)"
+    if fm.isExecutableFile(atPath: target),
+       (try? String(contentsOfFile: stamp, encoding: .utf8)) == sourceStamp {
+      return target
+    }
+
+    // Every occurrence: a universal binary carries the path once per slice.
+    var replaced = 0
+    var start = 0
+    while let at = indexOf(macFuseLibraryPath, in: bytes, from: start) {
+      bytes.replaceSubrange(at..<(at + fuseTLibraryPath.count), with: fuseTLibraryPath)
+      start = at + fuseTLibraryPath.count
+      replaced += 1
+    }
+    guard replaced > 0 else {
+      NSLog("ntfs: Homebrew's ntfs-3g does not link libfuse.2 — cannot retarget it at FUSE-T")
+      return nil
+    }
+    do {
+      try fm.createDirectory(atPath: dir.path, withIntermediateDirectories: true)
+      try? fm.removeItem(atPath: target)
+      try Data(bytes).write(to: URL(fileURLWithPath: target))
+      try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: target)
+    } catch {
+      NSLog("ntfs: could not write the FUSE-T ntfs-3g: \(error)")
+      return nil
+    }
+    // Rewriting bytes breaks the signature; Apple silicon refuses to run an
+    // unsigned binary, so sign the copy ad hoc.
+    guard Shell.run("/usr/bin/codesign", ["--force", "--sign", "-", target]) == 0 else {
+      NSLog("ntfs: could not sign the FUSE-T ntfs-3g")
+      try? fm.removeItem(atPath: target)
+      return nil
+    }
+    try? sourceStamp.write(toFile: stamp, atomically: true, encoding: .utf8)
+    return target
+  }
+
+  /// First index of [needle] in [haystack] at or after [from]. (The standard
+  /// library's `firstRange(of:)` needs macOS 13.)
+  private static func indexOf(_ needle: [UInt8], in haystack: [UInt8], from: Int) -> Int? {
+    guard let first = needle.first, needle.count <= haystack.count else { return nil }
+    var i = from
+    let last = haystack.count - needle.count
+    while i <= last {
+      if haystack[i] == first, Array(haystack[i..<(i + needle.count)]) == needle { return i }
+      i += 1
+    }
+    return nil
+  }
+
   static var appleSilicon: Bool {
     var info = utsname()
     uname(&info)
@@ -122,6 +211,7 @@ enum NtfsChannel {
       "fsKit": fsKitAvailable,
       "kextLoaded": kextLoaded,
       "appleSilicon": appleSilicon,
+      "fuseT": fuseTInstalled,
     ]
     if let path = tool("ntfs-3g") { payload["ntfs3g"] = path }
     if let path = tool("ntfsfix") { payload["ntfsfix"] = path }
@@ -180,7 +270,7 @@ enum NtfsChannel {
     if let name, !name.isEmpty { candidates.append("/Volumes/\(name)") }
     candidates.append("/Volumes/NTFS \(bsd)")
     for path in candidates {
-      if let mount = mounts.values.first(where: { $0.path == path && $0.type.lowercased().contains("fuse") }) {
+      if let mount = mounts.values.first(where: { $0.path == path && $0.isFuse }) {
         return mount
       }
     }
@@ -194,6 +284,17 @@ enum NtfsChannel {
     let readOnly: Bool
     let total: Int64
     let free: Int64
+    /// What the table says is mounted: `/dev/disk4s1`, or `fuse-t:/NAME`.
+    var source: String = ""
+
+    /// Mounted through FUSE — macFUSE (type `macfuse`/`osxfuse`) or FUSE-T,
+    /// which is NFS (or SMB) served from `fuse-t:/NAME`.
+    var isFuse: Bool {
+      type.lowercased().contains("fuse") || source.lowercased().contains("fuse-t")
+    }
+
+    /// FUSE-T's NFS mount, where macOS leaves `._` files behind.
+    var isFuseT: Bool { source.lowercased().contains("fuse-t") }
   }
 
   /// `/dev/disk4s1` → its mount, straight from `getmntinfo`.
@@ -219,7 +320,8 @@ enum NtfsChannel {
         type: type,
         readOnly: (entry.f_flags & UInt32(MNT_RDONLY)) != 0,
         total: Int64(entry.f_blocks) * block,
-        free: Int64(entry.f_bavail) * block
+        free: Int64(entry.f_bavail) * block,
+        source: from
       )
     }
     return out
@@ -252,8 +354,10 @@ enum NtfsChannel {
             !seen.contains(bsd)
       else { continue }
 
-      let mount = mounts["/dev/\(bsd)"]
-        ?? fuseMount(for: bsd, name: description[kDADiskDescriptionVolumeNameKey as String] as? String, in: mounts)
+      // Ours first: if macOS has also mounted the partition behind a FUSE-T
+      // mount, the writable one is what the user is working with.
+      let mount = fuseMount(for: bsd, name: description[kDADiskDescriptionVolumeNameKey as String] as? String, in: mounts)
+        ?? mounts["/dev/\(bsd)"]
       guard isNtfs(description, mount: mount) else { continue }
       seen.insert(bsd)
       out.append(row(bsd: bsd, disk: disk, description: description, mount: mount))
@@ -284,7 +388,7 @@ enum NtfsChannel {
       if type.contains("ntfs") { return true }
       // ntfs-3g mounts show up as a FUSE file system on a Basic Data
       // partition; exFAT and FAT on the same partition type never do.
-      if (type.contains("fuse")) && content.uppercased() == basicDataGuid { return true }
+      if mount.isFuse && content.uppercased() == basicDataGuid { return true }
     }
     return false
   }
@@ -312,7 +416,7 @@ enum NtfsChannel {
     let state: String
     if let mount {
       let type = mount.type.lowercased()
-      let ours = type.contains("fuse") || type.contains("ntfs-3g") || type.contains("ntfstool")
+      let ours = mount.isFuse || type.contains("ntfs-3g") || type.contains("ntfstool")
       if ours && !mount.readOnly {
         state = "readWrite"
       } else if isMarkedHibernated(bsd) {
@@ -346,6 +450,8 @@ enum NtfsChannel {
     if let mount {
       payload["mountPoint"] = mount.path
       payload["mountType"] = mount.type
+      payload["fuse"] = mount.isFuse
+      if mount.isFuseT { payload["engine"] = "fuse-t" }
       payload["free"] = mount.free
     }
     return payload
@@ -368,7 +474,7 @@ enum NtfsChannel {
       return [
         "ok": false,
         "hibernated": true,
-        "message": hibernatedMessage,
+        "message": hibernatedMessage + detailSuffix(outcome.output),
       ]
     case 14, 15, 19:
       // Not Windows: macOS's privacy protection kept ntfs-3g — running as
@@ -380,6 +486,12 @@ enum NtfsChannel {
       return ["ok": false, "message": "The drive’s NTFS structures are damaged. Try Repair, or check it with chkdsk on Windows."]
     case 16:
       return ["ok": false, "message": "The drive is in use by another program. Close it and try again."]
+    case 21 where fuseTInstalled:
+      // FUSE-T was tried and still nothing mounted: say what it printed.
+      return [
+        "ok": false,
+        "message": "FUSE-T could not mount the drive.\(detailSuffix(outcome.output))",
+      ]
     case 21:
       return [
         "ok": false,
@@ -451,10 +563,20 @@ enum NtfsChannel {
   /// read-write — one password prompt for the lot. If the new mount fails,
   /// the drive is handed back to macOS's own driver, so a failed attempt
   /// never leaves it unmounted.
+  ///
+  /// The FUSE layer: macFUSE's kernel extension if it is already running,
+  /// then FUSE-T (no kernel extension at all). Without FUSE-T, macFUSE's
+  /// kernel extension and then its FSKit module.
   static func mountReadWrite(device: String, windowsNames: Bool, extra: [String] = []) -> [String: Any] {
     guard isDeviceName(device) else { return ["ok": false, "message": "That is not a disk."] }
-    guard macFuseInstalled else { return ["ok": false, "setup": true, "message": "macFUSE is not installed."] }
-    guard let ntfs3g = tool("ntfs-3g") else { return ["ok": false, "setup": true, "message": "ntfs-3g is not installed."] }
+    let fuseT = fuseTNtfs3g()
+    let macFuse = macFuseInstalled ? tool("ntfs-3g") : nil
+    guard fuseT != nil || macFuse != nil else {
+      if tool("ntfs-3g") == nil {
+        return ["ok": false, "setup": true, "message": "ntfs-3g is not installed."]
+      }
+      return ["ok": false, "setup": true, "message": "FUSE-T (or macFUSE) is not installed."]
+    }
     guard let current = currentRow(device) else { return ["ok": false, "message": "That drive is no longer connected."] }
     if current["state"] as? String == "readWrite" {
       return ["ok": true, "message": "Already mounted read-write.", "mountPoint": current["mountPoint"] ?? ""]
@@ -481,25 +603,41 @@ enum NtfsChannel {
       commands.append("/sbin/umount \(q(existing)) >/dev/null 2>&1 || /usr/sbin/diskutil unmount \(q(existing)) >/dev/null 2>&1 || true")
     }
     commands.append("/bin/mkdir -p \(q(point))")
-    // ntfs-3g returns once it has handed the volume to macFUSE; the mount can
-    // land a moment later (FSKit) or not at all. Wait for it, and count
-    // "never" as a FUSE failure (21) rather than report a mount that is not
-    // there.
+    // ntfs-3g returns once it has handed the volume to the FUSE layer; the
+    // mount can land a moment later (FSKit, FUSE-T's NFS server) or not at
+    // all. Wait for it, and count "never" as a FUSE failure (21) rather than
+    // report a mount that is not there.
     commands.append(
       "settle() { i=0; while ! /sbin/mount | /usr/bin/grep -qF \(q(" on \(point) (")); do i=$((i+1)); "
         + "if [ $i -gt 40 ]; then return 1; fi; /bin/sleep 0.5; done; }"
     )
-    commands.append("s=0; \(q(ntfs3g)) \(q(dev)) \(q(point)) \(optionArgs) || s=$?")
-    commands.append("if [ $s -eq 0 ] && ! settle; then s=21; fi")
+    // One attempt: ntfs-3g's output goes through a file, not straight to
+    // osascript. FUSE-T leaves its NFS server running, and a server still
+    // holding the script's stdout would keep `do shell script` waiting forever.
+    commands.append("log=$(/usr/bin/mktemp -t tidy-ntfs)")
+    commands.append(
+      "attempt() { r=0; \"$@\" \(q(dev)) \(q(point)) \(optionArgs) </dev/null >\"$log\" 2>&1 || r=$?; "
+        + "/bin/cat \"$log\"; if [ $r -eq 0 ] && ! settle; then r=21; fi; s=$r; }"
+    )
     // 12–16 are about the volume itself (not NTFS, damaged, hibernated, in
-    // use); anything else is macFUSE not running, so try its FSKit backend.
-    if Self.fsKitAvailable {
-      commands.append(
-        "if [ $s -ne 0 ] && { [ $s -lt 12 ] || [ $s -gt 16 ]; }; then s=0; "
-          + "\(q(ntfs3g)) \(q(dev)) \(q(point)) \(optionArgs) -o backend=fskit || s=$?; "
-          + "if [ $s -eq 0 ] && ! settle; then s=21; fi; fi"
-      )
+    // use) and no other FUSE layer would change them; anything else is the
+    // FUSE layer, so the next one gets a go.
+    commands.append("s=99; next() { [ $s -ne 0 ] && { [ $s -lt 12 ] || [ $s -gt 16 ]; }; }")
+    var attempts: [String] = []
+    let kext = macFuse.map { "attempt \(q($0))" }
+    let viaFuseT = fuseT.map { "attempt \(q($0))" }
+    if kextLoaded, let kext { attempts.append(kext) }
+    if let viaFuseT {
+      attempts.append(viaFuseT)
+    } else if !kextLoaded, let macFuse {
+      // Only without FUSE-T: an unapproved macFUSE kernel extension (or FSKit
+      // module) makes macOS put up its own "System Extension Blocked" alert on
+      // every try, so it is never used as a quiet fallback behind FUSE-T.
+      if let kext { attempts.append(kext) }
+      if Self.fsKitAvailable { attempts.append("attempt \(q(macFuse)) -o backend=fskit") }
     }
+    for step in attempts { commands.append("if next; then \(step); fi") }
+    commands.append("/bin/rm -f \"$log\"")
     // On failure: remove the empty folder, give the drive back to macOS's
     // driver, and exit with ntfs-3g's own status so the reason survives.
     commands.append(
@@ -508,8 +646,18 @@ enum NtfsChannel {
     )
 
     let outcome = Elevated.run(commands)
+    // What ntfs-3g said, every time: the one thing needed to tell a hibernated
+    // drive from a blocked one after the fact.
+    NSLog("ntfs: mount read-write \(device) → ok=\(outcome.ok) status=\(outcome.status.map(String.init) ?? "-") output=\(outcome.output)")
     guard outcome.ok else { return mountFailure(outcome, device: device) }
     rememberFuseMount(device, at: point)
+    // A FUSE-T mount is NFS and does not claim the partition, so Disk
+    // Arbitration may notice it unmounted and hand it straight back to
+    // macOS's driver — a second, read-only mount of the same drive. Take that
+    // one down again; the user already owns it, so no password.
+    if let apple = mountTable()["/dev/\(device)"], apple.path != point {
+      _ = Shell.run("/usr/sbin/diskutil", ["unmount", apple.path])
+    }
     // ntfs-3g quietly falls back to read-only ("Could not mount read-write,
     // trying read-only") rather than fail, so success is not proof of a
     // writable drive. Ask the mount table.
@@ -535,7 +683,7 @@ enum NtfsChannel {
       let point = currentRow(device)?["mountPoint"] as? String ?? ""
       return ["ok": true, "message": "Mounted read-only.", "mountPoint": point]
     }
-    guard let ntfs3g = tool("ntfs-3g"), macFuseInstalled else {
+    guard let ntfs3g = fuseTNtfs3g() ?? (macFuseInstalled ? tool("ntfs-3g") : nil) else {
       return ["ok": false, "message": "macOS could not mount the drive."]
     }
     let current = currentRow(device)
@@ -544,8 +692,11 @@ enum NtfsChannel {
     let q = Elevated.shQuote
     let outcome = Elevated.run([
       "/bin/mkdir -p \(q(point))",
+      // Output through a file: see the same note in mountReadWrite.
+      "log=$(/usr/bin/mktemp -t tidy-ntfs)",
       "\(q(ntfs3g)) \(q("/dev/\(device)")) \(q(point)) -o ro -o local -o allow_other -o \(q("volname=\(name)")) "
-        + "|| { s=$?; /bin/rmdir \(q(point)) 2>/dev/null; exit $s; }",
+        + "</dev/null >\"$log\" 2>&1 || { s=$?; /bin/cat \"$log\"; /bin/rm -f \"$log\"; /bin/rmdir \(q(point)) 2>/dev/null; exit $s; }",
+      "/bin/rm -f \"$log\"",
     ])
     guard outcome.ok else {
       if outcome.cancelled { return ["ok": false, "cancelled": true, "message": "Cancelled."] }
@@ -567,6 +718,26 @@ enum NtfsChannel {
     return result
   }
 
+  /// macOS's NFS client keeps Finder metadata in `._name` files beside each
+  /// file it touches, and over FUSE-T those land on the drive — where Windows
+  /// shows them as clutter. Before the drive goes, remove every `._name` whose
+  /// `name` is right next to it; a lone `._` file might be the user's own.
+  private static func removeAppleDoubleFiles(under root: String) {
+    let fm = FileManager.default
+    // `find`, not FileManager's enumerator: Foundation leaves AppleDouble
+    // files out of its listings, so it never sees the very files wanted here.
+    guard let found = Shell.capture("/usr/bin/find", [root, "-xdev", "-type", "f", "-name", "._?*"]) else { return }
+    var removed = 0
+    for path in found.split(separator: "\n").map(String.init) {
+      let file = (path as NSString).lastPathComponent
+      let partner = ((path as NSString).deletingLastPathComponent as NSString)
+        .appendingPathComponent(String(file.dropFirst(2)))
+      guard fm.fileExists(atPath: partner) else { continue }
+      if unlink(path) == 0 { removed += 1 }
+    }
+    if removed > 0 { NSLog("ntfs: removed \(removed) ._ files from \(root)") }
+  }
+
   /// Unmounts, falling back to root for a mount root owns.
   static func unmount(device: String) -> String? {
     guard isDeviceName(device) else { return "That is not a disk." }
@@ -575,22 +746,32 @@ enum NtfsChannel {
     let row = currentRow(device)
     let target = row?["mountPoint"] as? String ?? "/dev/\(device)"
     // `diskutil` will not unmount an FSKit-backed FUSE volume; `umount` will.
-    let fuse = (row?["mountType"] as? String ?? "").lowercased().contains("fuse")
-    let ok = fuse
+    let fuse = row?["fuse"] as? Bool ?? false
+    if let point = row?["mountPoint"] as? String, row?["engine"] as? String == "fuse-t" {
+      removeAppleDoubleFiles(under: point)
+    }
+    // FUSE-T's NFS mount belongs to root, but Disk Arbitration will take it
+    // down for the user — no password — and ntfs-3g then exits cleanly.
+    let ok = fuse && row?["engine"] as? String != "fuse-t"
       ? Shell.run("/sbin/umount", [target]) == 0
       : Shell.run("/usr/sbin/diskutil", ["unmount", target]) == 0
     if ok {
       rememberFuseMount(device, at: nil)
       return nil
     }
+    let t = Elevated.shQuote(target)
     let outcome = Elevated.run([
-      fuse ? "/sbin/umount \(Elevated.shQuote(target))" : "/usr/sbin/diskutil unmount \(Elevated.shQuote(target))",
+      "/sbin/umount \(t) 2>&1 || /usr/sbin/diskutil unmount \(t) 2>&1",
     ])
+    NSLog("ntfs: unmount \(device) → ok=\(outcome.ok) output=\(outcome.output)")
     if outcome.ok {
       rememberFuseMount(device, at: nil)
       return nil
     }
     if outcome.cancelled { return "Cancelled — the drive is still mounted." }
+    if Elevated.blockedByPrivacy(outcome) {
+      return "macOS blocked Tidy from unmounting the drive. Give \(Elevated.appName) Full Disk Access in System Settings › Privacy & Security, then try again."
+    }
     return "The drive is in use. Close any files open on it and try again."
   }
 
@@ -602,8 +783,13 @@ enum NtfsChannel {
     // A FUSE mount is not on the disk's device nodes, so unmountDisk would
     // miss it: take it down by path first.
     if let point = row?["mountPoint"] as? String,
-       (row?["mountType"] as? String ?? "").lowercased().contains("fuse") {
-      _ = Shell.run("/sbin/umount", [point])
+       row?["fuse"] as? Bool ?? false {
+      if row?["engine"] as? String == "fuse-t" {
+        removeAppleDoubleFiles(under: point)
+        _ = Shell.run("/usr/sbin/diskutil", ["unmount", point])
+      } else {
+        _ = Shell.run("/sbin/umount", [point])
+      }
     }
     if Shell.run("/usr/sbin/diskutil", ["eject", "/dev/\(whole)"]) == 0 {
       rememberFuseMount(device, at: nil)
