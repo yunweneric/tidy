@@ -47,10 +47,7 @@ class _SidebarNavItemState extends State<SidebarNavItem> {
             : (_hovered ? colors.surface : Colors.transparent);
 
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: 1,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
         onEnter: (_) => setState(() => _hovered = true),
@@ -60,18 +57,18 @@ class _SidebarNavItemState extends State<SidebarNavItem> {
           child: AnimatedContainer(
             duration: context.motion.fast,
             curve: context.motion.standard,
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.md,
-              vertical: AppSpacing.sm + 1,
-            ),
+            // A fixed row height, like a Finder sidebar, rather than padding
+            // around the text: every row lines up whatever the label's metrics.
+            height: context.layout.navRowHeight,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm + 2),
             decoration: BoxDecoration(
               color: background,
-              borderRadius: AppRadii.mdAll,
+              borderRadius: AppRadii.smAll,
             ),
             child: Row(
               children: [
-                Icon(widget.icon, size: 17, color: foreground),
-                const SizedBox(width: AppSpacing.md),
+                Icon(widget.icon, size: 15, color: foreground),
+                const SizedBox(width: AppSpacing.sm + 2),
                 Expanded(
                   child: Text(
                     widget.label,

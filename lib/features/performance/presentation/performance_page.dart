@@ -16,12 +16,12 @@ import 'package:tidy/features/performance/presentation/widgets/widgets.dart';
 import 'package:tidy/features/shell/domain/app_destination.dart';
 import 'package:tidy/features/shell/presentation/active_destination.dart';
 
-/// The four things Performance covers.
+/// The three things Performance covers. Maintenance moved to its own page,
+/// Optimize — it is something you run, not something you look through.
 enum _Section {
   loginItems('Login Items'),
   backgroundItems('Background Items'),
-  heavyConsumers('Heavy Consumers'),
-  maintenance('Maintenance');
+  heavyConsumers('Heavy Consumers');
 
   const _Section(this.label);
 
@@ -162,14 +162,24 @@ class _PerformanceViewState extends State<_PerformanceView>
             title: AppDestination.performance.label,
             subtitle: AppDestination.performance.blurb,
             scrollable: false,
+            busy:
+                state.status == PerformanceStatus.loading ||
+                state.busyIds.isNotEmpty,
+            // Heavy Consumers has its own bloc and does not wait on launchd,
+            // so the page only blanks for the first read of the other two.
+            loading:
+                _section != _Section.heavyConsumers &&
+                        state.status != PerformanceStatus.ready &&
+                        state.status != PerformanceStatus.failed
+                    ? const PageLoading(
+                      'Reading what starts with your Mac…',
+                      message: 'Login items, launch agents and daemons.',
+                    )
+                    : null,
             actions: [
-              TextButton.icon(
-                onPressed:
-                    state.status == PerformanceStatus.loading
-                        ? null
-                        : () => bloc.add(const LoadPerformance(silent: true)),
-                icon: const Icon(AppIcons.refresh, size: 15),
-                label: const Text('Refresh'),
+              RefreshButton(
+                busy: state.status == PerformanceStatus.loading,
+                onPressed: () => bloc.add(const LoadPerformance(silent: true)),
               ),
             ],
             child: Column(
@@ -220,12 +230,7 @@ class _PerformanceViewState extends State<_PerformanceView>
   /// a "0" there would read as "nothing is running".
   List<int?> _counts(PerformanceState state) {
     if (state.status != PerformanceStatus.ready) return const <int?>[];
-    return [
-      state.loginItems.length,
-      state.backgroundItems.length,
-      null,
-      state.tasks.length,
-    ];
+    return [state.loginItems.length, state.backgroundItems.length, null];
   }
 
   Widget _body(BuildContext context, PerformanceState state) {
@@ -251,7 +256,7 @@ class _PerformanceViewState extends State<_PerformanceView>
     }
 
     if (state.status != PerformanceStatus.ready) {
-      return const Center(child: CircularProgressIndicator());
+      return const SizedBox.shrink();
     }
 
     return switch (_section) {
@@ -280,7 +285,6 @@ class _PerformanceViewState extends State<_PerformanceView>
             'No third-party software has installed anything that runs for '
             'every account on this Mac.',
       ),
-      _Section.maintenance => MaintenanceSection(state: state),
       _Section.heavyConsumers => const HeavyConsumersSection(),
     };
   }

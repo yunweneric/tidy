@@ -27,7 +27,7 @@ class AppTableLayout {
   static const int developerFlex = 2;
   static const int lastOpenedFlex = 2;
 
-  static const double rowHeight = 54;
+  static const double rowHeight = 46;
   static const EdgeInsets rowPadding = EdgeInsets.symmetric(
     horizontal: AppSpacing.xl,
   );
@@ -194,7 +194,7 @@ class _AppTableRowState extends State<AppTableRow> {
 
     return Row(
       children: [
-        AppIcon(app: app, size: 30),
+        AppIcon(app: app, size: 26),
         const SizedBox(width: AppSpacing.md),
         Expanded(
           child: Column(

@@ -32,6 +32,10 @@
 		1C260F905190A4CB8F59630B /* Provenance.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4CF78BE8ED7BDF7A58E4C5D /* Provenance.swift */; };
 		6BA1F0FFD1D3B1FFDB2CB6D7 /* CodeSignature.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCB3CB740AC527A1826EA32D /* CodeSignature.swift */; };
 		463D77C00356310D07018A31 /* ChannelSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACDA0A355BE0A34368A6205E /* ChannelSupport.swift */; };
+		2AEE2195911C162862346A74 /* TouchIdChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01BE15D14D698C6B7B1AA6D3 /* TouchIdChannel.swift */; };
+		98A990B614F4C38BF00E9A7F /* NtfsChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A3108A9644FA1586B8665FD /* NtfsChannel.swift */; };
+		D35CD2E65C7FCAA9F024AC00 /* Elevated.swift in Sources */ = {isa = PBXBuildFile; fileRef = 619DD038CA84D54CC9A8F94D /* Elevated.swift */; };
+		204ECDE5A76B56D625BF1B4D /* SlimChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 180676505428F7DC274D1492 /* SlimChannel.swift */; };
 		FFB9F99DFF4835E2BED013B8 /* AppearancePrefs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 175732E1A57DEBAB88B3048E /* AppearancePrefs.swift */; };
 		DD643380694ADE69E7E369CD /* AppDataAccess.swift in Sources */ = {isa = PBXBuildFile; fileRef = 681BA85FE1686A6F6817437F /* AppDataAccess.swift */; };
 		33CC10F32044A3C60003C045 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 33CC10F22044A3C60003C045 /* Assets.xcassets */; };
@@ -109,6 +113,10 @@
 		C4CF78BE8ED7BDF7A58E4C5D /* Provenance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Provenance.swift; sourceTree = "<group>"; };
 		BCB3CB740AC527A1826EA32D /* CodeSignature.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodeSignature.swift; sourceTree = "<group>"; };
 		ACDA0A355BE0A34368A6205E /* ChannelSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChannelSupport.swift; sourceTree = "<group>"; };
+		01BE15D14D698C6B7B1AA6D3 /* TouchIdChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchIdChannel.swift; sourceTree = "<group>"; };
+		4A3108A9644FA1586B8665FD /* NtfsChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NtfsChannel.swift; sourceTree = "<group>"; };
+		619DD038CA84D54CC9A8F94D /* Elevated.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Elevated.swift; sourceTree = "<group>"; };
+		180676505428F7DC274D1492 /* SlimChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SlimChannel.swift; sourceTree = "<group>"; };
 		175732E1A57DEBAB88B3048E /* AppearancePrefs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppearancePrefs.swift; sourceTree = "<group>"; };
 		681BA85FE1686A6F6817437F /* AppDataAccess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDataAccess.swift; sourceTree = "<group>"; };
 		33CC10F22044A3C60003C045 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Assets.xcassets; path = Runner/Assets.xcassets; sourceTree = "<group>"; };
@@ -283,6 +291,10 @@
 				C4CF78BE8ED7BDF7A58E4C5D /* Provenance.swift */,
 				BCB3CB740AC527A1826EA32D /* CodeSignature.swift */,
 				ACDA0A355BE0A34368A6205E /* ChannelSupport.swift */,
+				01BE15D14D698C6B7B1AA6D3 /* TouchIdChannel.swift */,
+				4A3108A9644FA1586B8665FD /* NtfsChannel.swift */,
+				619DD038CA84D54CC9A8F94D /* Elevated.swift */,
+				180676505428F7DC274D1492 /* SlimChannel.swift */,
 				175732E1A57DEBAB88B3048E /* AppearancePrefs.swift */,
 				681BA85FE1686A6F6817437F /* AppDataAccess.swift */,
 				A582E94BA157B8C02B040738 /* UpdateChannel.swift */,
@@ -478,7 +490,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "\"$FLUTTER_ROOT\"/packages/flutter_tools/bin/macos_assemble.sh && touch Flutter/ephemeral/tripwire";
+			shellScript = "export PATH=\"$PROJECT_DIR/../scripts/xcode-shims:$PATH\"\n\"$FLUTTER_ROOT\"/packages/flutter_tools/bin/macos_assemble.sh && touch Flutter/ephemeral/tripwire";
 		};
 		5BA244F1CB531A5C33AD1239 /* [CP] Check Pods Manifest.lock */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -565,6 +577,10 @@
 				1C260F905190A4CB8F59630B /* Provenance.swift in Sources */,
 				6BA1F0FFD1D3B1FFDB2CB6D7 /* CodeSignature.swift in Sources */,
 				463D77C00356310D07018A31 /* ChannelSupport.swift in Sources */,
+				2AEE2195911C162862346A74 /* TouchIdChannel.swift in Sources */,
+				98A990B614F4C38BF00E9A7F /* NtfsChannel.swift in Sources */,
+				D35CD2E65C7FCAA9F024AC00 /* Elevated.swift in Sources */,
+				204ECDE5A76B56D625BF1B4D /* SlimChannel.swift in Sources */,
 				FFB9F99DFF4835E2BED013B8 /* AppearancePrefs.swift in Sources */,
 				DD643380694ADE69E7E369CD /* AppDataAccess.swift in Sources */,
 				D9258076458BE66ECFF7AA80 /* UpdateChannel.swift in Sources */,
@@ -672,7 +688,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				MACOSX_DEPLOYMENT_TARGET = 11.0;
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = macosx;
 				SWIFT_COMPILATION_MODE = wholemodule;
@@ -786,7 +802,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				MACOSX_DEPLOYMENT_TARGET = 11.0;
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = macosx;
 				SWIFT_COMPILATION_MODE = wholemodule;
@@ -869,7 +885,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				MACOSX_DEPLOYMENT_TARGET = 11.0;
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = macosx;
@@ -919,7 +935,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				MACOSX_DEPLOYMENT_TARGET = 11.0;
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = macosx;
 				SWIFT_COMPILATION_MODE = wholemodule;
@@ -1051,7 +1067,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				MACOSX_DEPLOYMENT_TARGET = 11.0;
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = macosx;
@@ -1158,7 +1174,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				MACOSX_DEPLOYMENT_TARGET = 11.0;
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = macosx;
 				SWIFT_COMPILATION_MODE = wholemodule;
@@ -1215,7 +1231,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				MACOSX_DEPLOYMENT_TARGET = 11.0;
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = macosx;
 				SWIFT_COMPILATION_MODE = wholemodule;
@@ -1361,7 +1377,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				MACOSX_DEPLOYMENT_TARGET = 11.0;
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = macosx;
@@ -1411,7 +1427,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				MACOSX_DEPLOYMENT_TARGET = 11.0;
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = macosx;
 				SWIFT_COMPILATION_MODE = wholemodule;

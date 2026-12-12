@@ -76,6 +76,13 @@ class _ProtectionPageState extends State<ProtectionPage> {
   bool get _busyOverall =>
       _results.isEmpty || _results.values.any((result) => result.loading);
 
+  /// Share of the check areas that have come back, for the header line.
+  double? get _checkedFraction {
+    if (_results.isEmpty) return null;
+    final done = _results.values.where((result) => !result.loading).length;
+    return done / ProtectionArea.values.length;
+  }
+
   /// Everything examined, ignoring the traces section — those are three
   /// statements about this Mac rather than things that were checked, and
   /// counting them would inflate the number that is supposed to mean "we
@@ -108,11 +115,28 @@ class _ProtectionPageState extends State<ProtectionPage> {
       title: AppDestination.protection.label,
       subtitle: AppDestination.protection.blurb,
       scrollable: false,
+      busy: _busyOverall || _busy.isNotEmpty,
+      progress: _checkedFraction,
+      // Until the first area comes back there is nothing true to put in the
+      // summary tiles, so the whole page waits in one place. After that each
+      // area fills in under its own tab.
+      loading:
+          _results.values.every(
+                (result) => result.loading && result.findings.isEmpty,
+              )
+              ? const PageLoading(
+                'Checking your Mac…',
+                message:
+                    'Startup items, browser extensions and where your apps '
+                    'came from.',
+              )
+              : null,
       actions: [
-        OutlineActionButton(
-          icon: AppIcons.refresh,
+        RefreshButton(
           label: 'Check again',
-          onPressed: _busyOverall ? null : () => _load(refresh: true),
+          busyLabel: 'Checking…',
+          busy: _busyOverall,
+          onPressed: () => _load(refresh: true),
         ),
       ],
       child: Column(
@@ -154,19 +178,7 @@ class _ProtectionPageState extends State<ProtectionPage> {
     final result = _results[_area];
 
     if (result == null || (result.loading && result.findings.isEmpty)) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const GaugeRing(size: 120),
-            const SizedBox(height: AppSpacing.lg),
-            Text(
-              'Looking at ${_area.label.toLowerCase()}',
-              style: context.text.titleS,
-            ),
-          ],
-        ),
-      );
+      return LoadingState(title: 'Looking at ${_area.label.toLowerCase()}…');
     }
 
     if (result.findings.isEmpty) {

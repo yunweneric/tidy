@@ -34,11 +34,11 @@ class DownloadSection extends StatelessWidget {
                 controller.onMac ? 'Ready when you are' : 'Tidy is a macOS app',
             lead:
                 controller.onMac
-                    ? 'Free, and there is no account to make. macOS 11 or later, '
+                    ? 'Free, and there is no account to make. macOS 12 or later, '
                         'Apple silicon or Intel.'
                     : 'It talks to macOS directly — the Trash, launch agents, the '
                         'pasteboard — so there is no Windows or Linux build, and '
-                        'there will not be one. macOS 11 or later.',
+                        'there will not be one. macOS 12 or later.',
           ),
           const SizedBox(height: AppSpacing.xxl),
           Reveal(child: _Body(controller: controller)),

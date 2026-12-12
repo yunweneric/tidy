@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:tidy/core/design/design.dart';
-import 'package:tidy/core/widgets/tidy_card.dart';
 import 'package:tidy/core/insights/health_insight.dart';
 import 'package:tidy/features/menubar/presentation/widgets/menu_bar_button.dart';
+import 'package:tidy/features/menubar/presentation/widgets/menu_bar_group.dart';
 import 'package:tidy/features/menubar/presentation/widgets/menu_bar_vitals.dart';
 
 /// The panel's headline: one sentence about the machine, and the one button
@@ -25,20 +25,30 @@ class MenuBarInsightCard extends StatelessWidget {
     final color = colorForLevel(context, insight.level);
     final action = insight.action;
 
-    return TidyCard(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.md - 1,
+    return MenuBarGroup(
+      margin: EdgeInsets.zero,
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.sm + 2,
+        AppSpacing.sm + 2,
+        AppSpacing.sm + 2,
+        AppSpacing.sm + 2,
       ),
       tint: insight.level == VitalLevel.good ? null : color,
       child: Row(
         children: [
           Container(
-            width: 30,
-            height: 30,
+            width: 32,
+            height: 32,
             decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.16),
-              borderRadius: AppRadii.mdAll,
+              shape: BoxShape.circle,
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  color.withValues(alpha: 0.30),
+                  color.withValues(alpha: 0.14),
+                ],
+              ),
             ),
             child: Icon(_iconFor(insight.kind), size: 15, color: color),
           ),
@@ -50,7 +60,10 @@ class MenuBarInsightCard extends StatelessWidget {
               children: [
                 Text(
                   insight.headline,
-                  style: context.text.label.copyWith(color: colors.textPrimary),
+                  style: context.text.label.copyWith(
+                    color: colors.textPrimary,
+                    fontWeight: FontWeight.w600,
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),

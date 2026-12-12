@@ -16,16 +16,13 @@ class MainFlutterWindow: NSWindow, NSWindowDelegate {
     let flutterViewController = FlutterViewController()
     self.contentViewController = flutterViewController
 
-    // The dashboard is a wide, table-driven layout; the nib's 800x600 default
-    // is narrow enough to overflow it, so open at a size that fits and keep
-    // that as the floor when resizing.
-    self.minSize = NSSize(width: 1100, height: 720)
+    // Open compact so Tidy reads as a small utility, not a big app. The floor
+    // is just above where the dashboard drops to its stacked layout and the
+    // tables still fit; the user can always drag it bigger.
+    self.minSize = NSSize(width: 900, height: 600)
 
     var windowFrame = self.frame
-    windowFrame.size = NSSize(
-      width: max(windowFrame.width, 1280),
-      height: max(windowFrame.height, 820)
-    )
+    windowFrame.size = NSSize(width: 1040, height: 680)
     self.setFrame(windowFrame, display: true)
     self.center()
 
@@ -45,6 +42,13 @@ class MainFlutterWindow: NSWindow, NSWindowDelegate {
 
     // Closing hides the window instead — see `windowShouldClose`.
     self.delegate = self
+
+    // Tidy starts in the background: the status items are the app until the
+    // user asks for the window (Dock icon, "Open Tidy", or a popover link).
+    // The nib says `visibleAtLaunch="NO"`; this keeps macOS's own state
+    // restoration from putting the window back because it was open last time.
+    self.isRestorable = false
+    self.orderOut(nil)
 
     RegisterGeneratedPlugins(registry: flutterViewController)
     SystemChannel.register(with: flutterViewController.engine.binaryMessenger)
@@ -74,6 +78,12 @@ class MainFlutterWindow: NSWindow, NSWindowDelegate {
     PopoverChannel.registerMainWindow(with: flutterViewController.engine.binaryMessenger)
     // Main window only — see UpdateChannel for why the popover does not get it.
     UpdateChannel.register(with: flutterViewController.engine.binaryMessenger)
+    // Slim: thinning universal apps down to their Apple Silicon code.
+    SlimChannel.register(with: flutterViewController.engine.binaryMessenger)
+    // NTFS drives: read-write mounting through ntfs-3g, and live disk events.
+    NtfsChannel.register(with: flutterViewController.engine.binaryMessenger)
+    // Touch ID for sudo (Mole's `touchid`).
+    TouchIdChannel.register(with: flutterViewController.engine.binaryMessenger)
 
     super.awakeFromNib()
   }

@@ -87,6 +87,18 @@ class _ClipboardViewState extends State<_ClipboardView> {
           title: AppDestination.clipboard.label,
           subtitle: AppDestination.clipboard.blurb,
           scrollable: false,
+          busy:
+              state.status == ClipboardHistoryStatus.loading ||
+              state.busyIds.isNotEmpty,
+          loading:
+              recording &&
+                      (state.status == ClipboardHistoryStatus.initial ||
+                          state.status == ClipboardHistoryStatus.loading)
+                  ? const PageLoading(
+                    'Reading your clipboard history…',
+                    message: 'Text, links, images and files you have copied.',
+                  )
+                  : null,
           actions:
               recording && !state.isEmpty
                   ? [
@@ -143,7 +155,7 @@ class _ClipboardViewState extends State<_ClipboardView> {
 
     if (state.status == ClipboardHistoryStatus.initial ||
         state.status == ClipboardHistoryStatus.loading) {
-      return const Center(child: CircularProgressIndicator());
+      return const SizedBox.shrink();
     }
 
     if (state.isEmpty) {

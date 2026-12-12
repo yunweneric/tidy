@@ -105,6 +105,9 @@ class AppLog {
   /// Signature reads, download records and browser-profile parsing.
   static const AppLog protection = AppLog('protect');
 
+  /// NTFS drives: discovery, mounting and the disk-event stream.
+  static const AppLog ntfs = AppLog('ntfs');
+
   // ─── Writing ──────────────────────────────────────────────────────────────
 
   /// Per-item detail inside a loop. Off unless the level is turned down.

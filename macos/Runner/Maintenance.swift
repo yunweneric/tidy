@@ -56,9 +56,8 @@ enum Shell {
 /// OS version: a task is offered when the tool that performs it is actually
 /// present, which is both more accurate and does not rot with each release.
 ///
-/// Most of these want root. Until the privileged helper lands they are listed
-/// with `requiresAdmin` set and refused here as well as in the UI — a check
-/// that only exists in the interface is not a check.
+/// Several want root. Those are flagged `requiresAdmin` and run through
+/// [Elevated], behind macOS's own password dialog.
 enum Maintenance {
 
   private static let lsregister =
@@ -159,9 +158,11 @@ enum Maintenance {
   static func run(id: String) -> [String: Any] {
     switch id {
     case "rebuildLaunchServices":
-      let status = Shell.run(lsregister, [
-        "-kill", "-r", "-domain", "local", "-domain", "system", "-domain", "user",
-      ])
+      // `-kill` is gone from recent macOS (it now exits 1 and does nothing),
+      // and `-domain` with it. Dropping stale records, then forcing every app
+      // to re-register, is what the old reset amounted to.
+      _ = Shell.run(lsregister, ["-gc"])
+      let status = Shell.run(lsregister, ["-r", "-f", "-apps", "local,system,user"])
       return status == 0
         ? done("Rebuilt. The “Open With” menu should stop showing duplicates.")
         : failed("The rebuild did not finish (error \(status)).")
@@ -175,9 +176,8 @@ enum Maintenance {
     case "speedUpMail":
       return vacuumMail()
 
-    case "flushDns", "reindexSpotlight", "thinSnapshots", "periodicScripts", "freeRam":
-      // Belt and braces: the UI disables these, and so does this.
-      return failed("This one needs administrator rights, which Tidy does not have yet.")
+    case _ where adminCommands[id] != nil:
+      return runElevated([id])[0]
 
     default:
       return failed("Tidy does not know how to run that.")
@@ -206,6 +206,82 @@ enum Maintenance {
     )
     payload["freedBytes"] = freed
     return payload
+  }
+
+  // MARK: - Administrator tasks
+
+  /// The root-only tasks: the command each runs, and what to say when it
+  /// worked. Run through [Elevated], so macOS asks for the password.
+  private static let adminCommands: [String: (command: String, success: String)] = [
+    "flushDns": (
+      "/usr/bin/dscacheutil -flushcache && /usr/bin/killall -HUP mDNSResponder",
+      "DNS cache flushed. Sites are looked up fresh from now on."
+    ),
+    "reindexSpotlight": (
+      "/usr/bin/mdutil -E /",
+      "Spotlight is rebuilding its index. Searches fill back in over the next while."
+    ),
+    "thinSnapshots": (
+      "/usr/bin/tmutil thinlocalsnapshots / 999999999999 4",
+      "Time Machine released what it could of its local snapshots."
+    ),
+    "periodicScripts": (
+      "/usr/sbin/periodic daily weekly monthly",
+      "macOS’s daily, weekly and monthly upkeep has run."
+    ),
+    "freeRam": (
+      "/usr/sbin/purge",
+      "Cached memory released."
+    ),
+  ]
+
+  /// Runs several tasks, asking for the password at most once.
+  ///
+  /// Tasks that need no privileges run as usual; every administrator task in
+  /// [ids] goes into a single elevated script, each guarded so that one
+  /// failing does not stop the rest. Results come back in the order given.
+  static func runMany(ids: [String]) -> [[String: Any]] {
+    let admin = ids.filter { adminCommands[$0] != nil }
+    let elevated = admin.isEmpty ? [:] : Dictionary(
+      uniqueKeysWithValues: zip(admin, runElevated(admin))
+    )
+    return ids.map { id in
+      var payload = elevated[id] ?? run(id: id)
+      payload["id"] = id
+      return payload
+    }
+  }
+
+  /// One elevated script for every task in [ids], one result per task.
+  private static func runElevated(_ ids: [String]) -> [[String: Any]] {
+    let commands = ids.compactMap { id -> String? in
+      guard let entry = adminCommands[id] else { return nil }
+      // `if` rather than `&&`/`||`: inside the else branch `$?` is still the
+      // failing command's status, and `set -e` does not fire on a condition.
+      return "if ( \(entry.command) ) >/dev/null 2>&1; then echo 'tidy-task:\(id):0';"
+        + " else echo \"tidy-task:\(id):$?\"; fi"
+    }
+    let outcome = Elevated.run(commands)
+    guard outcome.ok else {
+      let message = outcome.cancelled
+        ? "Cancelled — macOS needs your password for this one."
+        : "macOS refused the change. \(outcome.output)"
+      return ids.map { _ in failed(message) }
+    }
+
+    var statuses: [String: Int] = [:]
+    for line in outcome.output.split(separator: "\n") {
+      let parts = line.split(separator: ":")
+      guard parts.count == 3, parts[0] == "tidy-task" else { continue }
+      statuses[String(parts[1])] = Int(parts[2])
+    }
+    return ids.map { id in
+      guard let entry = adminCommands[id] else { return failed("Tidy does not know how to run that.") }
+      let status = statuses[id] ?? -1
+      return status == 0
+        ? done(entry.success)
+        : failed("That did not finish (error \(status)).")
+    }
   }
 
   private static func done(_ message: String) -> [String: Any] {

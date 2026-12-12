@@ -50,19 +50,27 @@ class _ActivityView extends StatelessWidget {
           title: AppDestination.activity.label,
           subtitle: AppDestination.activity.blurb,
           scrollable: false,
+          busy: state.isLoading,
+          // The first read, and any range change that has nothing on screen
+          // to keep showing. Without this the page sat blank until the log
+          // came back, then flashed "Nothing recorded" before it did.
+          loading:
+              state.status == ActivityStatus.initial ||
+                      (state.isLoading && state.isEmpty)
+                  ? const PageLoading(
+                    'Reading the activity log…',
+                    message: 'Every cleanup Tidy has run, newest first.',
+                  )
+                  : null,
           actions: [
-            TextButton.icon(
-              onPressed:
-                  state.isLoading
-                      ? null
-                      : () => bloc.add(const LoadActivity(silent: true)),
-              icon: const Icon(AppIcons.refresh, size: 15),
-              label: const Text('Refresh'),
+            RefreshButton(
+              busy: state.isLoading,
+              onPressed: () => bloc.add(const LoadActivity(silent: true)),
             ),
           ],
           child: switch (state.status) {
             ActivityStatus.initial => const SizedBox.shrink(),
-            _ when state.isEmpty => _empty(context, state),
+            _ when state.isEmpty => _empty(context, state, bloc),
             _ => _body(context, state, bloc),
           },
         );
@@ -73,19 +81,35 @@ class _ActivityView extends StatelessWidget {
   /// Nothing recorded — which is a different fact depending on the range, and
   /// the copy has to say which. "You have not cleaned anything this week" and
   /// "Tidy has never removed anything" are not the same message.
-  Widget _empty(BuildContext context, ActivityState state) => EmptyState(
-    icon: AppIcons.activity,
-    title:
-        state.range == ActivityRange.all
-            ? 'Nothing recorded yet'
-            : 'Nothing in the last ${state.range.label.toLowerCase()}',
-    message:
-        state.range == ActivityRange.all
-            ? 'Everything ${Brand.name} removes is written down here — what it '
-                'was, where it lived, how big it was, and whether it went to '
-                'the Trash or straight out. Run a cleanup and this fills in.'
-            : 'Nothing was removed in this range. Try a longer one.',
-  );
+  ///
+  /// A narrow range keeps the range picker above the message: "try a longer
+  /// one" is only advice if the control to do it is on the screen.
+  Widget _empty(BuildContext context, ActivityState state, ActivityBloc bloc) {
+    final message = EmptyState(
+      icon: AppIcons.activity,
+      title:
+          state.range == ActivityRange.all
+              ? 'Nothing recorded yet'
+              : 'Nothing in the last ${state.range.label.toLowerCase()}',
+      message:
+          state.range == ActivityRange.all
+              ? 'Everything ${Brand.name} removes is written down here — what it '
+                  'was, where it lived, how big it was, and whether it went to '
+                  'the Trash or straight out. Run a cleanup and this fills in.'
+              : 'Nothing was removed in this range. Try a longer one.',
+    );
+    if (state.range == ActivityRange.all) return message;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Align(
+          alignment: Alignment.centerRight,
+          child: _RangePicker(state: state, bloc: bloc),
+        ),
+        Expanded(child: message),
+      ],
+    );
+  }
 
   Widget _body(BuildContext context, ActivityState state, ActivityBloc bloc) {
     return Column(

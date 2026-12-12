@@ -12,14 +12,23 @@ import 'package:tidy/core/design/tokens/app_typography.dart';
 class TidyTheme {
   const TidyTheme._();
 
-  static ThemeData dark({bool reduceMotion = false}) =>
-      _build(AppColorTokens.dark(), reduceMotion: reduceMotion);
+  /// [dense] sizes type and controls for the main window — see
+  /// [AppTypography.from].
+  static ThemeData dark({bool reduceMotion = false, bool dense = false}) =>
+      _build(AppColorTokens.dark(), reduceMotion: reduceMotion, dense: dense);
 
-  static ThemeData light({bool reduceMotion = false}) =>
-      _build(AppColorTokens.light(), reduceMotion: reduceMotion);
+  static ThemeData light({bool reduceMotion = false, bool dense = false}) =>
+      _build(AppColorTokens.light(), reduceMotion: reduceMotion, dense: dense);
 
-  static ThemeData _build(AppColorTokens c, {required bool reduceMotion}) {
-    final type = AppTypography.from(c);
+  static ThemeData _build(
+    AppColorTokens c, {
+    required bool reduceMotion,
+    required bool dense,
+  }) {
+    final type = AppTypography.from(c, dense: dense);
+    // Control padding: one step tighter in the dense window.
+    final padV = dense ? AppSpacing.sm : AppSpacing.md;
+    final padH = dense ? AppSpacing.lg : AppSpacing.xl;
 
     return ThemeData(
       useMaterial3: true,
@@ -45,7 +54,7 @@ class TidyTheme {
         shadow: c.shadow,
       ),
       textTheme: type.toTextTheme(),
-      iconTheme: IconThemeData(color: c.textSecondary, size: 18),
+      iconTheme: IconThemeData(color: c.textSecondary, size: dense ? 16 : 18),
       dividerTheme: DividerThemeData(color: c.border, thickness: 1, space: 1),
       cardTheme: CardThemeData(
         color: c.surfaceOpaque,
@@ -68,9 +77,9 @@ class TidyTheme {
         fillColor: c.surfaceRaised,
         hintStyle: type.bodyM.copyWith(color: c.textMuted),
         isDense: true,
-        contentPadding: const EdgeInsets.symmetric(
+        contentPadding: EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
-          vertical: AppSpacing.md,
+          vertical: dense ? AppSpacing.sm + 1 : AppSpacing.md,
         ),
         border: OutlineInputBorder(
           borderRadius: AppRadii.mdAll,
@@ -96,10 +105,7 @@ class TidyTheme {
           disabledForegroundColor: c.textMuted,
           elevation: 0,
           textStyle: type.label.copyWith(fontWeight: FontWeight.w600),
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.xl,
-            vertical: AppSpacing.md,
-          ),
+          padding: EdgeInsets.symmetric(horizontal: padH, vertical: padV),
           shape: const RoundedRectangleBorder(borderRadius: AppRadii.mdAll),
         ),
       ),
@@ -108,9 +114,9 @@ class TidyTheme {
           foregroundColor: c.textSecondary,
           textStyle: type.label,
           side: BorderSide(color: c.border),
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.lg,
-            vertical: AppSpacing.md,
+          padding: EdgeInsets.symmetric(
+            horizontal: dense ? AppSpacing.md : AppSpacing.lg,
+            vertical: padV,
           ),
           shape: const RoundedRectangleBorder(borderRadius: AppRadii.mdAll),
         ),

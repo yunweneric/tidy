@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:tidy/core/design/design.dart';
 import 'package:tidy/core/platform/system_bridge.dart';
 import 'package:tidy/core/utils/byte_format.dart';
-import 'package:tidy/core/widgets/size_bar.dart';
-import 'package:tidy/core/widgets/tidy_card.dart';
+import 'package:tidy/core/widgets/gauge_ring.dart';
+import 'package:tidy/features/menubar/presentation/widgets/menu_bar_group.dart';
 import 'package:tidy/core/insights/health_insight.dart';
 import 'package:tidy/core/vitals/system_vitals.dart';
 
@@ -98,9 +98,9 @@ class MenuBarVitals extends StatelessWidget {
 
   String _cpuCaption() {
     if (vitals.coreCount == 0) return 'Reading…';
-    final load = vitals.loadAverage;
-    final cores = '${vitals.coreCount} cores';
-    return load == null ? cores : '$cores · load ${load.toStringAsFixed(2)}';
+    // Load lives in the strip under the rings; a third of the panel only has
+    // room for one fact.
+    return '${vitals.coreCount} cores';
   }
 
   String _memoryCaption() {
@@ -108,8 +108,7 @@ class MenuBarVitals extends StatelessWidget {
     // Deliberately not "swapping X": macOS keeps swap in use on almost every
     // machine, so leading with it would raise an alarm on a healthy Mac. Heavy
     // swap is the insight card's job, where it is judged against pressure.
-    return '${formatBytes(vitals.memoryUsedBytes)} of '
-        '${formatBytes(vitals.memoryTotalBytes)}';
+    return 'of ${formatBytes(vitals.memoryTotalBytes)}';
   }
 }
 
@@ -132,53 +131,77 @@ class _VitalTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final color = colorForLevel(context, level);
+    final calm = level == VitalLevel.good;
 
-    return TidyCard(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.md - 2,
-      ),
+    // A ring rather than a bar: three rings side by side read at a glance the
+    // way Control Center's modules do, and the arc's length is the reading
+    // before the number in its middle has been parsed.
+    return MenuBarGroup(
+      margin: EdgeInsets.zero,
       // Only a tile with something to say wears its colour; three tinted tiles
       // is three tiles with no signal left.
-      tint: level == VitalLevel.good ? null : color,
+      tint: calm ? null : color,
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.sm,
+        AppSpacing.md,
+        AppSpacing.sm,
+        AppSpacing.sm + 2,
+      ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
+          GaugeRing(
+            progress: fraction.clamp(0, 1).toDouble(),
+            size: 58,
+            strokeWidth: 5,
+            gradient: [color.withValues(alpha: 0.75), color],
+            trackColor: colors.surfaceRaised,
+            // Scaled down rather than clipped: "100%" in bold is wider than
+            // the ring's hole, and a clipped "10" would be a wrong reading.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                value,
+                maxLines: 1,
+                style: context.text.titleS.copyWith(
+                  color: calm ? colors.textPrimary : color,
+                  fontWeight: FontWeight.w700,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
           Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 12, color: context.colors.textSecondary),
-              const SizedBox(width: AppSpacing.xs + 1),
+              Icon(icon, size: 11, color: colors.textSecondary),
+              const SizedBox(width: AppSpacing.xs),
               // Flexible, because a third of the panel is not a fixed width.
               // The popover engine lays this out once before macOS has told it
-              // how wide the panel is, and `MEMORY` at 11pt is five points
-              // wider than the tile gets in that first pass — which is a
-              // console full of overflow before anything is on screen.
+              // how wide the panel is, and a fixed label overflows in that
+              // first pass — a console full of errors before anything shows.
               Flexible(
                 child: Text(
-                  label.toUpperCase(),
+                  label,
                   maxLines: 1,
                   softWrap: false,
                   overflow: TextOverflow.ellipsis,
-                  style: context.text.overline,
+                  style: context.text.caption.copyWith(
+                    color: colors.textPrimary,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.xs + 2),
-          Text(
-            value,
-            style: context.text.titleM.copyWith(
-              color: level == VitalLevel.good ? null : color,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm - 1),
-          SizeBar(fraction: fraction, color: color, height: 4),
-          const SizedBox(height: AppSpacing.xs + 1),
+          const SizedBox(height: 1),
           Text(
             caption,
-            style: context.text.caption,
+            textAlign: TextAlign.center,
+            style: context.text.caption.copyWith(fontSize: 10),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),

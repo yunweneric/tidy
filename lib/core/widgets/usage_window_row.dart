@@ -91,7 +91,7 @@ class _Expanded extends StatelessWidget {
 
     final remaining = window.remainingAt(now);
     final footnote = [
-      if (remaining != null) 'Resets in ${formatCountdown(remaining)}',
+      if (remaining != null) _resetText(window, remaining, now),
       tokens,
     ].join(' · ');
 
@@ -185,10 +185,13 @@ class _Compact extends StatelessWidget {
               ),
             ),
             if (remaining != null) ...[
-              Text(
-                'Resets in ${formatCountdown(remaining)}',
-                maxLines: 1,
-                style: text.caption,
+              Flexible(
+                child: Text(
+                  _resetText(window, remaining, now),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.caption,
+                ),
               ),
               const SizedBox(width: AppSpacing.sm),
             ],
@@ -216,6 +219,16 @@ class _Compact extends StatelessWidget {
       ],
     );
   }
+}
+
+/// `Resets 3:40 PM (in 2h 39m)` — the moment first, because that is what a
+/// person plans around, and the countdown after it for the glance.
+String _resetText(AiUsageWindow window, Duration remaining, DateTime now) {
+  final at = window.resetsAt;
+  if (at == null || remaining == Duration.zero) {
+    return 'Resets in ${formatCountdown(remaining)}';
+  }
+  return 'Resets ${formatResetTime(at, now: now)} (in ${formatCountdown(remaining)})';
 }
 
 /// Green until a window is worth noticing, amber past two thirds, red near the

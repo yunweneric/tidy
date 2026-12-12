@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:tidy/core/design/design.dart';
+import 'package:tidy/features/shell/domain/app_destination.dart';
 
 /// The tabs down the left of the Settings page.
 ///
@@ -23,7 +24,7 @@ enum SettingsSection {
   ),
   menuBar(
     label: 'Menu Bar',
-    icon: AppIcons.brand,
+    icon: null,
     blurb:
         'Which of ${Brand.name}’s icons sit in the menu bar, and what they '
         'say.',
@@ -42,6 +43,26 @@ enum SettingsSection {
     label: 'AI Usage',
     icon: AppIcons.aiUsage,
     blurb: 'Which AI coding tools ${Brand.name} reads usage from.',
+  ),
+  cleaning(
+    label: 'Cleaning',
+    icon: AppIcons.locked,
+    blurb:
+        'What no scan may ever remove, where Purge looks for projects, and '
+        'what Optimize leaves out.',
+  ),
+  drives(
+    label: 'NTFS Drives',
+    icon: AppIcons.ntfs,
+    blurb:
+        'What happens when a Windows-formatted drive is plugged in, and how '
+        'it is mounted.',
+  ),
+  touchId(
+    label: 'Touch ID for sudo',
+    icon: AppIcons.fingerprint,
+    blurb:
+        'Approve sudo in Terminal with your fingerprint instead of a password.',
   ),
   history(
     label: 'Data & History',
@@ -75,12 +96,23 @@ enum SettingsSection {
   });
 
   final String label;
-  final IconData icon;
+
+  /// Null for the tab that wears the app's own mark.
+  final IconData? icon;
 
   /// One line under the section's heading in the detail pane.
   final String blurb;
 
   static const SettingsSection initial = SettingsSection.general;
+
+  /// The tabs this build shows: a module's own tab goes when the module does.
+  bool get available => switch (this) {
+    SettingsSection.clipboard => AppDestination.clipboard.isEnabled,
+    SettingsSection.network => AppDestination.network.isEnabled,
+    SettingsSection.aiUsage => AppDestination.aiUsage.isEnabled,
+    SettingsSection.drives => AppDestination.ntfs.isEnabled,
+    _ => true,
+  };
 
   /// Resolves the `?section=` query parameter used to deep-link a tab.
   /// Unknown or absent names fall back to [initial] rather than erroring — a
@@ -88,7 +120,7 @@ enum SettingsSection {
   static SettingsSection fromName(String? name) {
     if (name == null) return initial;
     for (final section in SettingsSection.values) {
-      if (section.name == name) return section;
+      if (section.name == name && section.available) return section;
     }
     return initial;
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:tidy/core/design/design.dart';
 import 'package:tidy/core/widgets/ambient_background.dart';
+import 'package:tidy/core/widgets/brand_mark.dart';
 import 'package:tidy/core/widgets/gradient_button.dart';
 
 /// The shared two-pane frame: brand panel on the left, step content on the right.
@@ -138,9 +139,10 @@ class _BrandPanel extends StatelessWidget {
                     color: Colors.white.withValues(alpha: 0.2),
                     borderRadius: AppRadii.mdAll,
                   ),
-                  child: const Icon(
-                    AppIcons.brand,
-                    size: 19,
+                  alignment: Alignment.center,
+                  child: const BrandMark(
+                    size: 22,
+                    tile: false,
                     color: Colors.white,
                   ),
                 ),

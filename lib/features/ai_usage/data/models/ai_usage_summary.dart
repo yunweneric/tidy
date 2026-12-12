@@ -188,6 +188,9 @@ class AiProviderReadout {
     this.usedPercent,
     this.blockStartsAt,
     this.windowMinutes,
+    this.sessionResetsAt,
+    this.weeklyPercent,
+    this.weeklyResetsAt,
   });
 
   final AiProvider provider;
@@ -210,6 +213,15 @@ class AiProviderReadout {
 
   /// How long that window runs. Null with [blockStartsAt].
   final int? windowMinutes;
+
+  /// When the session window [usedPercent] describes rolls over, for the
+  /// tooltip's exact reset time.
+  final DateTime? sessionResetsAt;
+
+  /// The provider's published weekly reading, 0–100, and when it resets. Null
+  /// where the provider has not published one.
+  final double? weeklyPercent;
+  final DateTime? weeklyResetsAt;
 
   /// How full this provider's bar would be, or null when there is nothing
   /// honest to fill it with.
@@ -240,6 +252,11 @@ class AiProviderReadout {
     if (blockStartsAt != null)
       'block_starts_at': blockStartsAt!.toUtc().toIso8601String(),
     if (windowMinutes != null) 'window_minutes': windowMinutes,
+    if (sessionResetsAt != null)
+      'session_resets_at': sessionResetsAt!.toUtc().toIso8601String(),
+    if (weeklyPercent != null) 'weekly_percent': weeklyPercent,
+    if (weeklyResetsAt != null)
+      'weekly_resets_at': weeklyResetsAt!.toUtc().toIso8601String(),
   };
 
   static AiProviderReadout? fromJson(Object? raw) {
@@ -259,6 +276,14 @@ class AiProviderReadout {
           raw['window_minutes'] is num
               ? (raw['window_minutes'] as num).toInt()
               : null,
+      sessionResetsAt:
+          DateTime.tryParse('${raw['session_resets_at']}')?.toLocal(),
+      weeklyPercent:
+          raw['weekly_percent'] is num
+              ? (raw['weekly_percent'] as num).toDouble()
+              : null,
+      weeklyResetsAt:
+          DateTime.tryParse('${raw['weekly_resets_at']}')?.toLocal(),
     );
   }
 }
@@ -460,9 +485,29 @@ extension AiUsageReportSummary on AiUsageReport {
       // and the five-hour block is the only window this Mac can reconstruct.
       final inferred = measured == null && provider == AiProvider.claudeCode;
 
+      // The weekly reading and both reset moments, so the bar can say them.
+      double? weekly;
+      DateTime? weeklyResets;
+      DateTime? sessionResets;
+      if (provider == AiProvider.claudeCode) {
+        final plan = claudePlanAt(at);
+        weekly = plan?.week?.utilization;
+        weeklyResets = plan?.week?.resetsAt;
+        sessionResets = plan?.session?.resetsAt ?? block?.endsAt;
+      } else if (limit != null && !limit.isStaleAt(at)) {
+        sessionResets = limit.resetsAt;
+        if (!limit.weeklyIsStaleAt(at)) {
+          weekly = limit.weeklyPercent;
+          weeklyResets = limit.weeklyResetsAt;
+        }
+      }
+
       readouts.add(
         AiProviderReadout(
           provider: provider,
+          sessionResetsAt: sessionResets,
+          weeklyPercent: weekly,
+          weeklyResetsAt: weeklyResets,
           tokensToday: day?.byProvider[provider]?.total ?? 0,
           costToday: day?.costFor(provider) ?? 0,
           usedPercent: measured,
@@ -506,6 +551,25 @@ extension AiUsageReportSummary on AiUsageReport {
               usedPercent: limit.usedPercent,
             ),
       );
+
+      // Codex publishes the week beside the session. Without its own row the
+      // popover would show only the five hours, which is the half of the picture
+      // that resets soonest.
+      if (limit != null &&
+          !limit.isStaleAt(at) &&
+          !limit.weeklyIsStaleAt(at) &&
+          limit.windowMinutes < 10080) {
+        windows.add(
+          AiUsageWindow(
+            provider: AiProvider.codex,
+            label: 'Weekly',
+            tokens: week.tokens,
+            cost: week.cost,
+            resetsAt: limit.weeklyResetsAt,
+            usedPercent: limit.weeklyPercent,
+          ),
+        );
+      }
     }
 
     return windows;

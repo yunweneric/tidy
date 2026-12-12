@@ -57,6 +57,72 @@ class CleanOutcome extends Equatable {
   ];
 }
 
+/// A removal in flight, step by step.
+///
+/// Reported after every batch, so the cleaning screen can show a real count,
+/// a real running total and the names of what just went — not a spinner that
+/// says the same thing for twenty seconds.
+class ScanRemoval extends Equatable {
+  const ScanRemoval({
+    required this.completed,
+    required this.total,
+    required this.bytesTotal,
+    this.bytesDone = 0,
+    this.current,
+    this.recent = const [],
+    this.toTrash = true,
+  });
+
+  /// Paths dealt with so far, and in all.
+  final int completed;
+  final int total;
+
+  /// Bytes of what has actually gone, against what was selected.
+  final int bytesDone;
+  final int bytesTotal;
+
+  /// The path being worked on now.
+  final String? current;
+
+  /// Names of what just went, newest first.
+  final List<String> recent;
+
+  final bool toTrash;
+
+  static const int recentLimit = 6;
+
+  double get fraction => total == 0 ? 0 : (completed / total).clamp(0.0, 1.0);
+
+  ScanRemoval copyWith({
+    int? completed,
+    int? bytesDone,
+    String? current,
+    List<String>? recent,
+    bool clearCurrent = false,
+  }) {
+    return ScanRemoval(
+      completed: completed ?? this.completed,
+      total: total,
+      bytesTotal: bytesTotal,
+      bytesDone: bytesDone ?? this.bytesDone,
+      current: clearCurrent ? null : (current ?? this.current),
+      recent: recent ?? this.recent,
+      toTrash: toTrash,
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+    completed,
+    total,
+    bytesDone,
+    bytesTotal,
+    current,
+    recent,
+    toTrash,
+  ];
+}
+
 class ScanState extends Equatable {
   const ScanState({
     this.phase = ScanPhase.idle,
@@ -71,7 +137,11 @@ class ScanState extends Equatable {
     this.outcome,
     this.error,
     this.focusedNodeId,
+    this.removal,
   });
+
+  /// Set while [ScanPhase.cleaning]; null otherwise.
+  final ScanRemoval? removal;
 
   final ScanPhase phase;
 
@@ -174,6 +244,8 @@ class ScanState extends Equatable {
     CleanOutcome? outcome,
     String? error,
     String? focusedNodeId,
+    ScanRemoval? removal,
+    bool clearRemoval = false,
     bool clearOutcome = false,
     bool clearFocus = false,
     bool clearError = false,
@@ -191,6 +263,7 @@ class ScanState extends Equatable {
       outcome: clearOutcome ? null : (outcome ?? this.outcome),
       error: clearError ? null : (error ?? this.error),
       focusedNodeId: clearFocus ? null : (focusedNodeId ?? this.focusedNodeId),
+      removal: clearRemoval ? null : (removal ?? this.removal),
     );
   }
 
@@ -208,5 +281,6 @@ class ScanState extends Equatable {
     outcome,
     error,
     focusedNodeId,
+    removal,
   ];
 }

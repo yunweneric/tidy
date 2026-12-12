@@ -74,7 +74,20 @@ class AppSettings extends ChangeNotifier {
 
   // Protection. Dart-only.
   static const String _protectionIgnoredKey = 'protectionIgnored';
+  static const String _purgeRootsKey = 'purgeRoots';
+  static const String _protectedPathsKey = 'protectedPaths';
   static const String _aiClaudeLimitsKey = 'aiUsageClaudeLimits';
+
+  // Optimize. Dart-only.
+  static const String _optimizeSkippedKey = 'optimizeSkipped';
+
+  // NTFS drives. Dart-only: the native side mounts what it is told to and
+  // keeps no preferences of its own.
+  static const String _ntfsAutoMountKey = 'ntfsAutoMount';
+  static const String _ntfsOpenAfterMountKey = 'ntfsOpenAfterMount';
+  static const String _ntfsNotifyKey = 'ntfsNotify';
+  static const String _ntfsWindowsNamesKey = 'ntfsWindowsNames';
+  static const String _ntfsIgnoredKey = 'ntfsIgnoredDrives';
 
   // Updates. Dart-only, unlike the clipboard and network keys above: no Swift
   // file reads these, because nothing about updating has to be decided before
@@ -460,6 +473,84 @@ class AppSettings extends ChangeNotifier {
 
   set protectionIgnored(List<String> value) {
     _values[_protectionIgnoredKey] = value;
+    _persist();
+  }
+
+  /// Paths no scan may offer for removal (see `ProtectedPaths`). Each is a
+  /// path with `~` for home, and may use `*` and `**`.
+  List<String> get protectedPaths =>
+      (_values[_protectedPathsKey] as List?)?.cast<String>() ?? const [];
+
+  set protectedPaths(List<String> value) {
+    _values[_protectedPathsKey] = value;
+    _persist();
+  }
+
+  /// The folders Purge looks for projects in. Empty means its defaults
+  /// (`~/Documents/code`, `~/Developer`, `~/Projects` and the like).
+  List<String> get purgeRoots =>
+      (_values[_purgeRootsKey] as List?)?.cast<String>() ?? const [];
+
+  set purgeRoots(List<String> value) {
+    _values[_purgeRootsKey] = value;
+    _persist();
+  }
+
+  // ─── Optimize ──────────────────────────────────────────────────────────
+
+  /// Maintenance tasks "Run all" leaves alone — Mole's `optimize --whitelist`.
+  /// Each can still be run on its own from its card.
+  List<String> get optimizeSkipped =>
+      (_values[_optimizeSkippedKey] as List?)?.cast<String>() ?? const [];
+
+  set optimizeSkipped(List<String> value) {
+    _values[_optimizeSkippedKey] = value;
+    _persist();
+  }
+
+  // ─── NTFS drives ───────────────────────────────────────────────────────
+
+  /// Remount an NTFS drive read-write as soon as it is plugged in. Off by
+  /// default: it asks for the administrator password each time.
+  bool get ntfsAutoMount => _values[_ntfsAutoMountKey] as bool? ?? false;
+
+  set ntfsAutoMount(bool value) {
+    _values[_ntfsAutoMountKey] = value;
+    _persist();
+  }
+
+  /// Open a drive in Finder once it is mounted read-write.
+  bool get ntfsOpenAfterMount =>
+      _values[_ntfsOpenAfterMountKey] as bool? ?? false;
+
+  set ntfsOpenAfterMount(bool value) {
+    _values[_ntfsOpenAfterMountKey] = value;
+    _persist();
+  }
+
+  /// Post a macOS notification when a mount, unmount or eject finishes.
+  bool get ntfsNotify => _values[_ntfsNotifyKey] as bool? ?? true;
+
+  set ntfsNotify(bool value) {
+    _values[_ntfsNotifyKey] = value;
+    _persist();
+  }
+
+  /// Refuse file names Windows cannot open (`ntfs-3g -o windows_names`).
+  bool get ntfsWindowsNames => _values[_ntfsWindowsNamesKey] as bool? ?? true;
+
+  set ntfsWindowsNames(bool value) {
+    _values[_ntfsWindowsNamesKey] = value;
+    _persist();
+  }
+
+  /// Volume UUIDs auto-mount leaves alone. They are still listed and can be
+  /// mounted by hand.
+  List<String> get ntfsIgnoredDrives =>
+      (_values[_ntfsIgnoredKey] as List?)?.cast<String>() ?? const [];
+
+  set ntfsIgnoredDrives(List<String> value) {
+    _values[_ntfsIgnoredKey] = value;
     _persist();
   }
 

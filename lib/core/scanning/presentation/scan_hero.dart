@@ -3,6 +3,7 @@ import 'package:tidy/core/design/design.dart';
 import 'package:tidy/core/utils/byte_format.dart';
 import 'package:tidy/core/widgets/ambient_background.dart';
 import 'package:tidy/core/widgets/animated_bytes.dart';
+import 'package:tidy/core/widgets/brand_mark.dart';
 import 'package:tidy/core/widgets/gauge_ring.dart';
 import 'package:tidy/core/widgets/gradient_button.dart';
 
@@ -55,6 +56,15 @@ class ScanHero extends StatelessWidget {
     // rather than the brand's — a violet ring on a green page belongs to a
     // different app.
     final lift = ModuleTint.of(context)?.lift ?? colors.accent;
+    // A short window can't fit the full-size ring and still show the button
+    // without scrolling, so everything vertical steps down a size.
+    final layout = context.layout;
+    final short = layout.short || layout.isCompact;
+    // At rest the ring is an emblem, not a readout, so it steps down a size
+    // and leaves the headline and the button to lead.
+    final ring =
+        scanning || bytes != null ? layout.scanRing : layout.scanRing * 0.72;
+    final gap = short ? AppSpacing.lg : AppSpacing.xl;
 
     return Center(
       child: ConstrainedBox(
@@ -62,7 +72,7 @@ class ScanHero extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const SizedBox(height: AppSpacing.xxl),
+            SizedBox(height: gap),
             // The ring sits in its own pool of light. Without it the gauge
             // floats on the canvas as a thin outline, which reads as a loading
             // spinner rather than as the centrepiece of the screen.
@@ -71,13 +81,13 @@ class ScanHero extends StatelessWidget {
               children: [
                 IgnorePointer(
                   child: Container(
-                    width: 300,
-                    height: 300,
+                    width: ring * 1.43,
+                    height: ring * 1.43,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: RadialGradient(
                         colors: [
-                          lift.withValues(alpha: 0.34),
+                          lift.withValues(alpha: 0.12),
                           lift.withValues(alpha: 0),
                         ],
                       ),
@@ -86,7 +96,7 @@ class ScanHero extends StatelessWidget {
                 ),
                 GaugeRing(
                   progress: scanning ? fraction : (bytes == null ? 1 : null),
-                  size: 210,
+                  size: ring,
                   child: Center(
                     child:
                         bytes != null
@@ -94,16 +104,22 @@ class ScanHero extends StatelessWidget {
                               bytes: bytes!,
                               valueStyle: context.text.displayL,
                             )
+                            : icon == null
+                            ? BrandMark(
+                              size: short ? 38 : 44,
+                              tile: false,
+                              color: colors.accent,
+                            )
                             : Icon(
-                              icon ?? Brand.mark,
-                              size: 44,
+                              icon,
+                              size: short ? 38 : 44,
                               color: colors.accent,
                             ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: AppSpacing.xxl),
+            SizedBox(height: gap),
             Text(
               headline,
               textAlign: TextAlign.center,
@@ -142,7 +158,7 @@ class ScanHero extends StatelessWidget {
                         style: context.text.mono,
                       ),
             ),
-            const SizedBox(height: AppSpacing.xxl),
+            SizedBox(height: gap),
           ],
         ),
       ),

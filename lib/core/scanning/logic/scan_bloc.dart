@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:tidy/core/platform/system_bridge.dart';
 import 'package:tidy/core/scanning/domain/scan_module.dart';
+import 'package:tidy/core/scanning/domain/protected_paths.dart';
 import 'package:tidy/core/scanning/domain/scan_node.dart';
 import 'package:tidy/core/scanning/domain/scan_selection.dart';
 import 'package:tidy/core/scanning/logic/scan_event.dart';
@@ -173,7 +174,9 @@ class ScanBloc extends Bloc<ScanEvent, ScanState> {
 
   ScanState _fromProgress(ScanProgress progress) {
     final roots = [
-      for (final node in progress.roots)
+      // Whatever the user protected never reaches the review — see
+      // ProtectedPaths for why it is dropped rather than shown unticked.
+      for (final node in ProtectedPaths.prune(progress.roots))
         if (node.totalBytes > 0 || node.leafCount > 0) node.sortedBySize(),
     ]..sort((a, b) => b.totalBytes.compareTo(a.totalBytes));
 
@@ -279,7 +282,34 @@ class ScanBloc extends Bloc<ScanEvent, ScanState> {
     // without the leaves that went and there is nothing left to describe them.
     final removable = _selectedLeavesByCategory();
 
-    emit(state.copyWith(phase: ScanPhase.cleaning, clearOutcome: true));
+    // What each path is worth and what to call it, so the running total and
+    // the feed of names can be filled in as each batch comes back. A leaf with
+    // several paths splits its size across them.
+    final worth = <String, int>{};
+    final names = <String, String>{};
+    for (final entry in removable) {
+      final leaf = entry.leaf;
+      if (leaf.paths.isEmpty) continue;
+      final share = leaf.sizeBytes ~/ leaf.paths.length;
+      for (final path in leaf.paths) {
+        worth[path] = share;
+        names[path] = leaf.title;
+      }
+    }
+
+    emit(
+      state.copyWith(
+        phase: ScanPhase.cleaning,
+        clearOutcome: true,
+        removal: ScanRemoval(
+          completed: 0,
+          total: paths.length,
+          bytesTotal: expected,
+          current: names[paths.first] ?? paths.first,
+          toTrash: event.toTrash,
+        ),
+      ),
+    );
 
     final operationId = _store?.beginOperation(
       OperationDraft(
@@ -289,10 +319,41 @@ class ScanBloc extends Bloc<ScanEvent, ScanState> {
       ),
     );
 
-    final result =
-        event.toTrash
-            ? await SystemBridge.trashItems(paths)
-            : await SystemBridge.deleteItems(paths);
+    final result = await SystemBridge.removeWithProgress(
+      paths,
+      toTrash: event.toTrash,
+      onBatch: (tick) {
+        final removal = state.removal;
+        if (removal == null || emit.isDone) return;
+
+        var bytes = removal.bytesDone;
+        var recent = removal.recent;
+        if (tick.justRemoved.isNotEmpty) {
+          for (final path in tick.justRemoved) {
+            bytes += worth[path] ?? 0;
+          }
+          recent =
+              [
+                for (final path in tick.justRemoved.reversed)
+                  names[path] ?? path.split('/').last,
+                ...recent,
+              ].take(ScanRemoval.recentLimit).toList();
+        }
+
+        final current = tick.current;
+        emit(
+          state.copyWith(
+            removal: removal.copyWith(
+              completed: tick.completed,
+              bytesDone: bytes,
+              recent: recent,
+              current: current == null ? null : (names[current] ?? current),
+              clearCurrent: current == null,
+            ),
+          ),
+        );
+      },
+    );
 
     final removed = result.removed.toSet();
     final survivors = _withoutRemoved(state.roots, removed);
@@ -308,6 +369,7 @@ class ScanBloc extends Bloc<ScanEvent, ScanState> {
     emit(
       state.copyWith(
         phase: ScanPhase.finished,
+        clearRemoval: true,
         roots: survivors,
         selection: state.selection.reconcile(survivors),
         clearFocus: true,

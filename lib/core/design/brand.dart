@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 
 import 'package:tidy/core/config/flavor.dart';
-import 'package:tidy/core/design/app_icons.dart';
 
 /// Product identity, in one place.
 ///
@@ -60,6 +59,4 @@ class Brand {
   /// an exclusive file lock, so sharing one folder would mean a dev build and
   /// the installed app could not be open at the same time.
   static String get supportDirectoryName => currentFlavor.supportDirectoryName;
-
-  static const IconData mark = AppIcons.brand;
 }

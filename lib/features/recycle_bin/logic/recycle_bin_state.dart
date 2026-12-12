@@ -1,3 +1,4 @@
+import 'package:tidy/core/utils/task_status.dart';
 import 'package:equatable/equatable.dart';
 import 'package:tidy/core/feedback/feedback_tone.dart';
 import 'package:tidy/core/models/trash_item.dart';
@@ -44,6 +45,7 @@ class RecycleBinState extends Equatable {
     this.sort = TrashSort.size,
     this.onlyOld = false,
     this.busy = false,
+    this.task,
     this.notice,
     this.error,
   });
@@ -72,6 +74,9 @@ class RecycleBinState extends Equatable {
   /// An action is in flight. The table stays on screen; the buttons do not
   /// stay clickable.
   final bool busy;
+
+  /// What [busy] is doing, step by step.
+  final TaskStatus? task;
 
   final RecycleBinNotice? notice;
   final String? error;
@@ -147,6 +152,8 @@ class RecycleBinState extends Equatable {
     TrashSort? sort,
     bool? onlyOld,
     bool? busy,
+    TaskStatus? task,
+    bool clearTask = false,
     RecycleBinNotice? notice,
     String? error,
     bool clearLocation = false,
@@ -163,6 +170,7 @@ class RecycleBinState extends Equatable {
       sort: sort ?? this.sort,
       onlyOld: onlyOld ?? this.onlyOld,
       busy: busy ?? this.busy,
+      task: clearTask ? null : (task ?? this.task),
       notice: clearNotice ? null : (notice ?? this.notice),
       error: clearError ? null : (error ?? this.error),
     );
@@ -179,6 +187,7 @@ class RecycleBinState extends Equatable {
     sort,
     onlyOld,
     busy,
+    task,
     notice,
     error,
   ];

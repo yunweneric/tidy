@@ -1,28 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:tidy/features/activity/presentation/activity_page.dart';
-import 'package:tidy/features/ai_usage/presentation/ai_usage_page.dart';
 import 'package:tidy/core/di/service_locator.dart';
 import 'package:tidy/core/platform/app_data_access_service.dart';
 import 'package:tidy/core/platform/full_disk_access_service.dart';
 import 'package:tidy/core/settings/app_settings.dart';
 import 'package:tidy/core/widgets/fade_through.dart';
-import 'package:tidy/features/apps/presentation/screens/applications_page.dart';
-import 'package:tidy/features/clutter/presentation/clutter_page.dart';
-import 'package:tidy/features/dashboard/presentation/dashboard_page.dart';
+import 'package:tidy/core/widgets/module_scaffold.dart';
 import 'package:tidy/features/onboarding/presentation/onboarding_screen.dart';
-import 'package:tidy/features/performance/presentation/performance_page.dart';
-import 'package:tidy/features/clipboard/presentation/clipboard_page.dart';
-import 'package:tidy/features/network/presentation/network_page.dart';
-import 'package:tidy/features/recycle_bin/presentation/recycle_bin_page.dart';
-import 'package:tidy/features/settings/domain/settings_section.dart';
-import 'package:tidy/features/settings/presentation/settings_page.dart';
-import 'package:tidy/features/protection/presentation/protection_page.dart';
-import 'package:tidy/features/space_lens/presentation/space_lens_page.dart';
 import 'package:tidy/features/shell/domain/app_destination.dart';
 import 'package:tidy/features/shell/presentation/shell_scaffold.dart';
-import 'package:tidy/features/smart_care/presentation/smart_care_page.dart';
-import 'package:tidy/features/shell/presentation/widgets/coming_soon_page.dart';
 
 /// Routes that live outside the shell.
 abstract final class Routes {
@@ -36,7 +22,10 @@ abstract final class Routes {
 /// each time you returned to it, which for this app means discarding an
 /// in-flight scan — branches keep each module's navigator and state alive while
 /// still giving real, addressable routes.
-GoRouter buildRouter({required AppSettings settings}) {
+GoRouter buildRouter({
+  required AppSettings settings,
+  required PageBuilder pageFor,
+}) {
   return GoRouter(
     initialLocation: AppDestination.initial.path,
     // Onboarding completion flips a value in settings; the router has to be
@@ -74,14 +63,21 @@ GoRouter buildRouter({required AppSettings settings}) {
         // Declared in enum order so `AppDestination.branchIndex` is the branch
         // index. `_branch` asserts that rather than trusting it.
         branches: [
-          for (final destination in AppDestination.values) _branch(destination),
+          for (final destination in AppDestination.enabled)
+            _branch(destination, pageFor),
         ],
       ),
     ],
   );
 }
 
-StatefulShellBranch _branch(AppDestination destination) {
+/// The page for each destination. Passed in by the entry point, so a build
+/// that leaves a module out never references its page — and the compiler can
+/// drop it.
+typedef PageBuilder =
+    Widget Function(AppDestination destination, GoRouterState state);
+
+StatefulShellBranch _branch(AppDestination destination, PageBuilder pageFor) {
   return StatefulShellBranch(
     routes: [
       GoRoute(
@@ -90,49 +86,13 @@ StatefulShellBranch _branch(AppDestination destination) {
             (context, state) => FadePage(
               key: state.pageKey,
               name: destination.name,
-              child: _pageFor(destination, state),
+              child: PageIdentity(
+                icon: destination.icon,
+                tone: destination.tone,
+                child: pageFor(destination, state),
+              ),
             ),
       ),
     ],
   );
 }
-
-/// [state] is threaded through for the one destination that takes a parameter:
-/// Settings can be opened straight onto a section with `?section=updates`, so
-/// the rail's update chip can land the user where the button is instead of on
-/// the General tab.
-Widget _pageFor(
-  AppDestination destination,
-  GoRouterState state,
-) => switch (destination) {
-  AppDestination.dashboard => const DashboardPage(),
-  AppDestination.aiUsage => const AiUsagePage(),
-  AppDestination.applications => const ApplicationsPage(),
-  AppDestination.settings => SettingsPage(
-    initialSection: SettingsSection.fromName(
-      state.uri.queryParameters['section'],
-    ),
-  ),
-  AppDestination.smartCare => const SmartCarePage(),
-  AppDestination.protection => const ProtectionPage(),
-  AppDestination.performance => const PerformancePage(),
-  AppDestination.recycleBin => const RecycleBinPage(),
-  AppDestination.clipboard => const ClipboardPage(),
-  AppDestination.network => const NetworkPage(),
-  AppDestination.clutter => const ClutterPage(),
-  AppDestination.spaceLens => const SpaceLensPage(),
-  AppDestination.allTools => const ComingSoonPage(
-    destination: AppDestination.allTools,
-    planned: [
-      'Every scanner listed on its own, for when the modules get in the way',
-    ],
-  ),
-  AppDestination.activity => const ActivityPage(),
-  AppDestination.assistant => const ComingSoonPage(
-    destination: AppDestination.assistant,
-    planned: [
-      'A single health reading from free space, battery, updates and findings',
-      'Specific suggestions rather than a score with no next step',
-    ],
-  ),
-};

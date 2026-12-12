@@ -11,6 +11,7 @@ export 'empty_state.dart';
 export 'fade_through.dart';
 export 'gauge_ring.dart';
 export 'gradient_button.dart';
+export 'info_note.dart';
 export 'module_scaffold.dart';
 export 'permission_banner.dart';
 export 'size_bar.dart';
@@ -19,6 +20,7 @@ export 'stacked_bar.dart';
 export 'stat_tile.dart';
 export 'table_footer.dart';
 export 'status_chip.dart';
+export 'task_progress.dart';
 export 'tidy_card.dart';
 export 'usage_window_row.dart';
 

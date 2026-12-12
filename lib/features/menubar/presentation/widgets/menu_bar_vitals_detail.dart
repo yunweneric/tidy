@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:tidy/core/design/design.dart';
 import 'package:tidy/core/utils/byte_format.dart';
 import 'package:tidy/core/vitals/system_vitals.dart';
+import 'package:tidy/features/menubar/presentation/widgets/menu_bar_group.dart';
 
 /// The readings under the gauges: pressure, swap, load and — when it is worth
 /// saying — heat.
@@ -32,7 +33,7 @@ class MenuBarVitalsDetail extends StatelessWidget {
     if (vitals.memoryPressurePercent case final pressure?) {
       readings.add(
         _Reading(
-          label: 'PRESSURE',
+          label: 'Pressure',
           value: '${pressure.round()}%',
           // The one of the four with a threshold worth colouring. Pressure is
           // macOS's own answer to "is memory actually a problem", which is the
@@ -49,7 +50,7 @@ class MenuBarVitalsDetail extends StatelessWidget {
     if (vitals.isKnown) {
       readings.add(
         _Reading(
-          label: 'SWAP',
+          label: 'Swap',
           value: vitals.isSwapping ? formatBytes(vitals.swapUsedBytes) : 'none',
           // Swapping at all is normal on macOS; swapping *heavily* is the
           // machine paging to disk to keep up, which is worth a colour.
@@ -61,7 +62,7 @@ class MenuBarVitalsDetail extends StatelessWidget {
     if (vitals.loadAverage case final load?) {
       readings.add(
         _Reading(
-          label: 'LOAD',
+          label: 'Load',
           value: load.toStringAsFixed(2),
           // Against cores, not against a fixed number: 5.6 is busy on a
           // four-core Mac and unremarkable on a sixteen-core one.
@@ -76,7 +77,7 @@ class MenuBarVitalsDetail extends StatelessWidget {
     if (vitals.thermal.isNotable) {
       readings.add(
         _Reading(
-          label: 'HEAT',
+          label: 'Heat',
           value: vitals.thermal.label,
           tone:
               vitals.thermal == ThermalState.critical
@@ -88,20 +89,26 @@ class MenuBarVitalsDetail extends StatelessWidget {
 
     if (readings.isEmpty) return const SizedBox.shrink();
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md + 2,
-        AppSpacing.sm + 2,
-        AppSpacing.md + 2,
+    // One strip of figures in its own group, split by hairlines, so the four
+    // read as one instrument rather than four loose numbers.
+    return MenuBarGroup(
+      margin: const EdgeInsets.fromLTRB(
+        kMenuBarGroupInset,
+        AppSpacing.sm,
+        kMenuBarGroupInset,
         0,
       ),
-      child: Row(
-        children: [
-          for (var i = 0; i < readings.length; i++) ...[
-            if (i > 0) const SizedBox(width: AppSpacing.md),
-            Expanded(child: readings[i]),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      child: IntrinsicHeight(
+        child: Row(
+          children: [
+            for (var i = 0; i < readings.length; i++) ...[
+              if (i > 0)
+                VerticalDivider(width: 1, thickness: 0.5, color: colors.border),
+              Expanded(child: readings[i]),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -126,20 +133,26 @@ class _Reading extends StatelessWidget {
     final colors = context.colors;
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: context.text.overline.copyWith(color: colors.textMuted),
+          style: context.text.caption.copyWith(
+            fontSize: 10,
+            color: colors.textMuted,
+          ),
         ),
         const SizedBox(height: 1),
         Text(
           value,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: context.text.label.copyWith(color: tone ?? colors.textPrimary),
+          style: context.text.label.copyWith(
+            color: tone ?? colors.textPrimary,
+            fontWeight: FontWeight.w600,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
         ),
       ],
     );

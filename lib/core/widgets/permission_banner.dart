@@ -51,13 +51,13 @@ class PermissionBanner extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: 34,
-            height: 34,
+            width: 28,
+            height: 28,
             decoration: BoxDecoration(
               color: colors.review.withValues(alpha: 0.14),
               borderRadius: AppRadii.mdAll,
             ),
-            child: Icon(AppIcons.locked, size: 18, color: colors.review),
+            child: Icon(AppIcons.locked, size: 15, color: colors.review),
           ),
           const SizedBox(width: AppSpacing.md),
           Expanded(

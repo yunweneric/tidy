@@ -1,3 +1,4 @@
+import 'package:tidy/core/utils/task_status.dart';
 import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -144,12 +145,56 @@ class RecycleBinBloc extends Bloc<RecycleBinEvent, RecycleBinState> {
       if (folder == null) return;
     }
 
-    emit(state.copyWith(busy: true, clearNotice: true));
+    final total = known.length + unknown.length;
+    emit(
+      state.copyWith(
+        busy: true,
+        clearNotice: true,
+        task: TaskStatus(
+          title: 'Putting back',
+          total: total,
+          current: event.items.first.name,
+          bytes: 0,
+        ),
+      ),
+    );
 
-    final results = <RestoreResult>[
-      if (known.isNotEmpty) await _service.putBack(known),
-      if (unknown.isNotEmpty) await _service.restoreTo(unknown, folder!),
-    ];
+    // In batches, so the list visibly empties as it goes instead of sitting
+    // frozen until the last item is back.
+    final results = <RestoreResult>[];
+    var done = 0;
+    var bytes = 0;
+    Future<void> run(List<TrashItem> items, String? to) async {
+      for (final batch in inBatches(items)) {
+        emit(
+          state.copyWith(
+            task: state.task?.advance(
+              completed: done,
+              current: batch.first.name,
+            ),
+          ),
+        );
+        final result =
+            to == null
+                ? await _service.putBack(batch)
+                : await _service.restoreTo(batch, to);
+        results.add(result);
+        done += batch.length;
+        final back = {for (final item in result.restored) item.from};
+        bytes += batch
+            .where((item) => back.contains(item.path))
+            .fold<int>(0, (sum, item) => sum + item.sizeBytes);
+        emit(
+          state.copyWith(
+            items: state.items.where((i) => !back.contains(i.path)).toList(),
+            task: state.task?.advance(completed: done, bytes: bytes),
+          ),
+        );
+      }
+    }
+
+    if (known.isNotEmpty) await run(known, null);
+    if (unknown.isNotEmpty) await run(unknown, folder!);
 
     final restored = [for (final result in results) ...result.restored];
     final failures = [for (final result in results) ...result.failures];
@@ -163,6 +208,7 @@ class RecycleBinBloc extends Bloc<RecycleBinEvent, RecycleBinState> {
     emit(
       state.copyWith(
         busy: false,
+        clearTask: true,
         selected: state.selected.difference({
           for (final item in restored) item.from,
         }),
@@ -242,7 +288,18 @@ class RecycleBinBloc extends Bloc<RecycleBinEvent, RecycleBinState> {
     Emitter<RecycleBinState> emit,
   ) async {
     if (event.items.isEmpty) return;
-    emit(state.copyWith(busy: true, clearNotice: true));
+    emit(
+      state.copyWith(
+        busy: true,
+        clearNotice: true,
+        task: TaskStatus(
+          title: 'Deleting forever',
+          total: event.items.length,
+          current: event.items.first.name,
+          bytes: 0,
+        ),
+      ),
+    );
 
     final operationId = _store?.beginOperation(
       OperationDraft(
@@ -254,7 +311,32 @@ class RecycleBinBloc extends Bloc<RecycleBinEvent, RecycleBinState> {
       ),
     );
 
-    final result = await _service.deleteForever(event.items);
+    final byPath = {for (final item in event.items) item.path: item};
+    var freedSoFar = 0;
+    final result = await _service.deleteForever(
+      event.items,
+      onBatch: (tick) {
+        if (emit.isDone) return;
+        for (final path in tick.justRemoved) {
+          freedSoFar += byPath[path]?.sizeBytes ?? 0;
+        }
+        final gone = tick.justRemoved.toSet();
+        final current = tick.current;
+        emit(
+          state.copyWith(
+            items:
+                gone.isEmpty
+                    ? null
+                    : state.items.where((i) => !gone.contains(i.path)).toList(),
+            task: state.task?.advance(
+              completed: tick.completed,
+              current: current == null ? null : byPath[current]?.name,
+              bytes: freedSoFar,
+            ),
+          ),
+        );
+      },
+    );
     final removed = result.removed.toSet();
     final gone = event.items.where((item) => removed.contains(item.path));
     final freed = gone.fold<int>(0, (sum, item) => sum + item.sizeBytes);
@@ -270,6 +352,7 @@ class RecycleBinBloc extends Bloc<RecycleBinEvent, RecycleBinState> {
     emit(
       state.copyWith(
         busy: false,
+        clearTask: true,
         selected: state.selected.difference(removed),
         notice:
             result.isCompleteSuccess

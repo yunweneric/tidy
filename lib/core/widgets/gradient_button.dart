@@ -57,16 +57,16 @@ class _GradientButtonState extends State<GradientButton> {
 
   EdgeInsets get _padding => switch (widget.size) {
     GradientButtonSize.large => const EdgeInsets.symmetric(
-      horizontal: AppSpacing.xxl + AppSpacing.sm,
-      vertical: AppSpacing.lg,
-    ),
-    GradientButtonSize.regular => const EdgeInsets.symmetric(
-      horizontal: AppSpacing.xl,
+      horizontal: AppSpacing.xxl,
       vertical: AppSpacing.md,
     ),
-    GradientButtonSize.compact => const EdgeInsets.symmetric(
-      horizontal: AppSpacing.lg,
+    GradientButtonSize.regular => const EdgeInsets.symmetric(
+      horizontal: AppSpacing.lg + 2,
       vertical: AppSpacing.sm + 1,
+    ),
+    GradientButtonSize.compact => const EdgeInsets.symmetric(
+      horizontal: AppSpacing.md + 2,
+      vertical: AppSpacing.xs + 3,
     ),
   };
 
@@ -145,7 +145,7 @@ class _GradientButtonState extends State<GradientButton> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (widget.icon != null) ...[
-                Icon(widget.icon, size: 16, color: foreground),
+                Icon(widget.icon, size: 15, color: foreground),
                 const SizedBox(width: AppSpacing.sm),
               ],
               Flexible(child: label),

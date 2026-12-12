@@ -348,18 +348,12 @@ enum LaunchItems {
       commands.append("/bin/launchctl bootout \(shQuote("\(domain)/\(label)")) 2>/dev/null || true")
     }
     commands.append("/bin/mv -f \(shQuote(path)) \(shQuote(destination))")
-    // A sentinel rather than an exit status: osascript exits non-zero both for
-    // a genuine failure and for a cancelled prompt, and those want different
-    // words in front of the user.
-    commands.append("echo tidy-removed")
 
-    let script = "do shell script \(appleScriptLiteral(commands.joined(separator: "; ")))"
-      + " with administrator privileges"
-
-    let output = Shell.capture("/usr/bin/osascript", ["-e", script])
-    guard let output, output.contains("tidy-removed") else {
-      return "Nothing was removed — the password prompt was cancelled, or macOS "
-        + "refused the change."
+    let outcome = Elevated.run(commands)
+    guard outcome.ok else {
+      return outcome.cancelled
+        ? "Nothing was removed — the password prompt was cancelled."
+        : "Nothing was removed — macOS refused the change."
     }
     return nil
   }
@@ -382,17 +376,7 @@ enum LaunchItems {
     return candidate
   }
 
-  /// Single-quotes a value for `/bin/sh`, so a path with a space or a quote in
-  /// it cannot turn into extra arguments.
   private static func shQuote(_ value: String) -> String {
-    "'" + value.replacingOccurrences(of: "'", with: "'\\''") + "'"
-  }
-
-  /// Wraps a shell command as an AppleScript string literal.
-  private static func appleScriptLiteral(_ value: String) -> String {
-    let escaped = value
-      .replacingOccurrences(of: "\\", with: "\\\\")
-      .replacingOccurrences(of: "\"", with: "\\\"")
-    return "\"\(escaped)\""
+    Elevated.shQuote(value)
   }
 }

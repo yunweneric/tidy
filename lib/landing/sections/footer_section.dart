@@ -86,8 +86,8 @@ class FooterSection extends StatelessWidget {
                     Text('·', style: context.text.caption),
                     Text(
                       version == null
-                          ? 'macOS 11 or later'
-                          : 'v$version · macOS 11 or later',
+                          ? 'macOS 12 or later'
+                          : 'v$version · macOS 12 or later',
                       style: context.text.caption,
                     ),
                     Text('·', style: context.text.caption),

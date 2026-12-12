@@ -4,8 +4,8 @@ import 'package:tidy/core/design/design.dart';
 
 /// The app icon, drawn rather than shipped.
 ///
-/// Same geometry as `assets/icon/src/app_icon.svg` — a Mac screen with a
-/// four-point spark inside it — so the splash, the Dock tile and the macOS
+/// Same geometry as `assets/icon/src/app_icon.svg` — a "T" made of two rounded
+/// bars — so the splash, the Dock tile and the macOS
 /// status item are one mark at three sizes instead of three drawings that
 /// drift apart.
 ///
@@ -19,9 +19,9 @@ import 'package:tidy/core/design/design.dart';
 ///
 /// Drawn with a painter and not a PNG because this appears at 96pt on the
 /// splash and 20pt in a rail: an asset would need a variant per size and would
-/// still be soft on a scaled display, and the whole thing is four paths.
+/// still be soft on a scaled display, and the whole thing is two shapes.
 class BrandMark extends StatelessWidget {
-  const BrandMark({super.key, this.size = 96, this.tile = true});
+  const BrandMark({super.key, this.size = 96, this.tile = true, this.color});
 
   /// Edge length of the whole mark, tile included.
   final double size;
@@ -33,27 +33,23 @@ class BrandMark extends StatelessWidget {
   /// announces itself.
   final bool tile;
 
+  /// Ink for the bare glyph, where it has to match what is around it. Ignored
+  /// when [tile] is on, which is always white on the ramp.
+  final Color? color;
+
   /// The shipping tile ramp. Fixed rather than theme-derived: this is the
   /// product's identity, and an icon that changes colour with the OS
   /// appearance is not an identity.
   ///
   /// Stops match `FLAVORS['prod'].ramp` in `scripts/generate_icons.py`.
-  static const List<Color> ramp = [
-    Color(0xFFD8CCFF),
-    Color(0xFF9B7CF6),
-    Color(0xFF5B21B6),
-  ];
+  static const List<Color> ramp = [Color(0xFF8F74F8), Color(0xFF5730D0)];
 
   /// The dev ramp, matching `FLAVORS['dev'].ramp` in the generator.
   ///
   /// Amber, because it is the furthest thing from the brand violet that still
   /// looks deliberate: at rail size the two are never confusable, which is the
   /// entire job of a dev icon.
-  static const List<Color> devRamp = [
-    Color(0xFFFFE6BE),
-    Color(0xFFF59E0B),
-    Color(0xFFB45309),
-  ];
+  static const List<Color> devRamp = [Color(0xFFFBAE2B), Color(0xFFD46A08)];
 
   /// What the tile casts onto the canvas, per flavour — the generator's
   /// `shadow`. It moves with the ramp rather than being one colour for both:
@@ -74,7 +70,7 @@ class BrandMark extends StatelessWidget {
     if (!tile) {
       return CustomPaint(
         size: Size.square(size),
-        painter: _MarkPainter(ink: context.colors.textPrimary),
+        painter: _MarkPainter(ink: color ?? context.colors.textPrimary),
       );
     }
 
@@ -91,7 +87,6 @@ class BrandMark extends StatelessWidget {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: tint.ramp,
-          stops: const [0, 0.34, 1],
         ),
         boxShadow: [
           BoxShadow(
@@ -101,11 +96,10 @@ class BrandMark extends StatelessWidget {
           ),
         ],
       ),
-      // 0.55 is the glyph-to-tile ratio from the icon source; anything larger
-      // loses the margin the ramp needs to read as a lit surface.
+      // 0.62 is the glyph-to-tile ratio from the icon source.
       child: Center(
         child: CustomPaint(
-          size: Size.square(size * 0.55),
+          size: Size.square(size * 0.62),
           painter: const _MarkPainter(ink: Colors.white),
         ),
       ),
@@ -125,48 +119,22 @@ class _MarkPainter extends CustomPainter {
     canvas.save();
     canvas.scale(s);
 
-    final stroke =
-        Paint()
-          ..color = ink
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 3
-          ..strokeCap = StrokeCap.round
-          ..strokeJoin = StrokeJoin.round;
-    final fill =
-        Paint()
-          ..color = ink
-          ..style = PaintingStyle.fill;
-
-    // The screen.
+    // The crossbar.
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        const Rect.fromLTWH(7, 10, 34, 23),
-        const Radius.circular(5),
+        const Rect.fromLTWH(6, 7.5, 36, 11),
+        const Radius.circular(5.5),
       ),
-      stroke,
+      Paint()..color = ink,
     );
 
-    // Neck and foot.
-    canvas.drawPath(
-      Path()
-        ..moveTo(20.5, 33)
-        ..lineTo(20.5, 37)
-        ..lineTo(27.5, 37)
-        ..lineTo(27.5, 33),
-      stroke,
-    );
-    canvas.drawLine(const Offset(16, 39), const Offset(32, 39), stroke);
-
-    // The spark.
-    canvas.drawPath(
-      Path()
-        ..moveTo(24, 14.5)
-        ..cubicTo(25.3, 19.3, 27.2, 21.2, 32, 22.5)
-        ..cubicTo(27.2, 23.8, 25.3, 25.7, 24, 30.5)
-        ..cubicTo(22.7, 25.7, 20.8, 23.8, 16, 22.5)
-        ..cubicTo(20.8, 21.2, 22.7, 19.3, 24, 14.5)
-        ..close(),
-      fill,
+    // The stem, a shade lighter so the two read as separate pieces.
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(18.5, 21.5, 11, 19),
+        const Radius.circular(5.5),
+      ),
+      Paint()..color = ink.withValues(alpha: ink.a * 0.74),
     );
 
     canvas.restore();

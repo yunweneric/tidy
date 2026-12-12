@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:tidy/core/design/design.dart';
+import 'package:tidy/core/widgets/brand_mark.dart';
 import 'package:tidy/landing/preview/menu_bar_preview.dart';
 import 'package:tidy/landing/preview/preview_mac.dart';
 import 'package:tidy/landing/widgets/landing_layout.dart';
@@ -221,11 +222,18 @@ class _PanelTabState extends State<_PanelTab> {
                       widget.active ? colors.accentMuted : colors.surfaceRaised,
                   borderRadius: AppRadii.mdAll,
                 ),
-                child: Icon(
-                  widget.kind.icon,
-                  size: 17,
-                  color: lit ? colors.accent : colors.textMuted,
-                ),
+                child: switch (widget.kind.icon) {
+                  final icon? => Icon(
+                    icon,
+                    size: 17,
+                    color: lit ? colors.accent : colors.textMuted,
+                  ),
+                  null => BrandMark(
+                    size: 18,
+                    tile: false,
+                    color: lit ? colors.accent : colors.textMuted,
+                  ),
+                },
               ),
               const SizedBox(width: AppSpacing.md),
               Expanded(

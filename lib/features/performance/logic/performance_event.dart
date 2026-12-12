@@ -49,6 +49,16 @@ class RunMaintenanceTask extends PerformanceEvent {
   List<Object?> get props => [task.id];
 }
 
+/// Runs every task in [tasks] — the Optimize page's "Run all".
+class RunAllMaintenance extends PerformanceEvent {
+  const RunAllMaintenance(this.tasks);
+
+  final List<MaintenanceTask> tasks;
+
+  @override
+  List<Object?> get props => [for (final t in tasks) t.id];
+}
+
 /// Clears the outcome line after the user has read it.
 class DismissNotice extends PerformanceEvent {
   const DismissNotice();

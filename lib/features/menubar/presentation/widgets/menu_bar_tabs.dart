@@ -30,22 +30,36 @@ class MenuBarTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    // A recessed track with the selected tab raised out of it — the shape of
+    // a macOS segmented control, at popover scale.
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm,
-        vertical: AppSpacing.sm,
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.sm + 2,
+        AppSpacing.sm,
+        AppSpacing.sm + 2,
+        AppSpacing.sm + 2,
       ),
-      child: Row(
-        children: [
-          for (final surface in surfaces)
-            Expanded(
-              child: _Tab(
-                surface: surface,
-                selected: surface == selected,
-                onTap: () => onChanged(surface),
+      child: Container(
+        padding: const EdgeInsets.all(2),
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: AppRadii.mdAll,
+          border: Border.all(color: colors.border, width: 0.5),
+        ),
+        child: Row(
+          children: [
+            for (final surface in surfaces)
+              Expanded(
+                child: _Tab(
+                  surface: surface,
+                  selected: surface == selected,
+                  onTap: () => onChanged(surface),
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -76,11 +90,14 @@ class _TabState extends State<_Tab> {
 
     final background =
         selected
-            ? colors.surfaceRaised
-            : _hovered
             ? colors.surfaceHover
-            : Colors.transparent;
-    final ink = selected ? colors.textPrimary : colors.textMuted;
+            : _hovered
+            ? colors.surface
+            : colors.surface.withValues(alpha: 0);
+    final ink =
+        selected
+            ? colors.textPrimary
+            : (_hovered ? colors.textSecondary : colors.textMuted);
 
     return MouseRegion(
       cursor: SystemMouseCursors.click,
@@ -89,12 +106,19 @@ class _TabState extends State<_Tab> {
       child: GestureDetector(
         onTap: widget.onTap,
         child: AnimatedContainer(
-          duration: context.motion.fast,
-          margin: const EdgeInsets.symmetric(horizontal: AppSpacing.xxs),
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+          duration: context.motion.normal,
+          curve: context.motion.standard,
+          height: 26,
           decoration: BoxDecoration(
             color: background,
-            borderRadius: AppRadii.smAll,
+            borderRadius: const BorderRadius.all(Radius.circular(8)),
+            boxShadow: [
+              BoxShadow(
+                color: colors.shadow.withValues(alpha: selected ? 0.25 : 0),
+                blurRadius: 4,
+                offset: const Offset(0, 1),
+              ),
+            ],
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,

@@ -579,6 +579,14 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
       }
     button.image = readout
 
+    // Exact reset moments, whatever the style: the bar can only ever show a
+    // share, and "when does it come back" is the next question after one.
+    let resets = Self.resetLines(summary.readouts(in: scope))
+    if !resets.isEmpty {
+      let base = button.toolTip ?? MenuBarSurface.aiUsage.tooltip
+      button.toolTip = ([base] + resets).joined(separator: "\n")
+    }
+
     item.length = NSStatusItem.variableLength
     pin(item, for: .aiUsage, to: readout.size.width)
   }
@@ -599,6 +607,13 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
       guard let share = readout.share(at: now) else { return nil }
       return (readout, share)
     }
+    // The week is read as well, wherever the provider published one and it has
+    // not already rolled over.
+    func weekly(_ readout: AiProviderReadout) -> Double? {
+      guard let value = readout.weeklyPercent else { return nil }
+      if let resets = readout.weeklyResetsAt, resets <= now { return nil }
+      return value / 100
+    }
 
     // A tag only when position cannot say which provider a figure belongs to:
     // the scope asked for both and only one of them turned out to have a share.
@@ -607,16 +622,67 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
 
     return drawable.map { readout, share in
       let percent = percentText(share)
+      let week = weekly(readout).map(percentText)
+      // `47% · 12% wk`: the session first, the week after it. The bar beside it
+      // is the session's; the week is a figure only, there being no room for a
+      // second track.
+      let figure = week.map { "\(percent) · \($0) wk" } ?? percent
+      var spoken = readout.isMeasured
+        ? "\(readout.provider.label) has used \(percent) of its published session limit"
+        : "\(percent) into \(readout.provider.label)'s five-hour block — elapsed time, not an allowance"
+      if let week { spoken += ", and \(week) of its weekly limit" }
       return AiShare(
         share: share,
-        label: tagged ? "\(readout.provider.tag) \(percent)" : percent,
+        label: tagged ? "\(readout.provider.tag) \(figure)" : figure,
         // Two different claims, and this is the only place either gets to say
         // which it is out loud.
-        spoken: readout.isMeasured
-          ? "\(readout.provider.label) has used \(percent) of its published limit"
-          : "\(percent) into \(readout.provider.label)'s five-hour block — elapsed time, not an allowance"
+        spoken: spoken
       )
     }
+  }
+
+  /// `Claude Code · session 47%, resets 3:40 PM` / `Claude Code · week 12%,
+  /// resets Mon 9:00 AM`, one line per window that has a reset to name.
+  private static func resetLines(_ readouts: [AiProviderReadout]) -> [String] {
+    let now = Date()
+    var lines: [String] = []
+    for readout in readouts {
+      if let at = readout.sessionResetsAt, at > now {
+        let used = readout.usedPercent.map { " \(percentText($0 / 100))" } ?? ""
+        lines.append(
+          "\(readout.provider.label) · session\(used), resets \(resetTime(at, now: now))"
+        )
+      }
+      if let at = readout.weeklyResetsAt, at > now {
+        let used = readout.weeklyPercent.map { " \(percentText($0 / 100))" } ?? ""
+        lines.append(
+          "\(readout.provider.label) · week\(used), resets \(resetTime(at, now: now))"
+        )
+      }
+    }
+    return lines
+  }
+
+  /// The wall-clock moment, in the user's own locale and clock: `3:40 PM`
+  /// today, `Tomorrow 3:40 PM`, then `Mon 3:40 PM`, then the date.
+  private static func resetTime(_ at: Date, now: Date) -> String {
+    let calendar = Calendar.current
+    let clock = DateFormatter()
+    clock.timeStyle = .short
+    clock.dateStyle = .none
+    let time = clock.string(from: at)
+
+    let days = calendar.dateComponents(
+      [.day],
+      from: calendar.startOfDay(for: now),
+      to: calendar.startOfDay(for: at)
+    ).day ?? 0
+    if days <= 0 { return time }
+    if days == 1 { return "Tomorrow \(time)" }
+
+    let day = DateFormatter()
+    day.setLocalizedDateFormatFromTemplate(days < 7 ? "EEE" : "EEE d MMM")
+    return days < 7 ? "\(day.string(from: at)) \(time)" : "\(day.string(from: at)), \(time)"
   }
 
   /// A share as text, in whole numbers, and never rounded into a lie.

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tidy/features/settings/presentation/sections/cleaning_section.dart';
 import 'package:tidy/features/settings/presentation/sections/menu_bar_section.dart';
 import 'package:tidy/features/settings/presentation/sections/ai_usage_section.dart';
 import 'package:tidy/core/design/design.dart';
@@ -17,6 +18,8 @@ import 'package:tidy/features/settings/presentation/sections/history_section.dar
 import 'package:tidy/features/settings/presentation/sections/network_section.dart';
 import 'package:tidy/features/settings/presentation/sections/permissions_section.dart';
 import 'package:tidy/features/settings/presentation/sections/updates_section.dart';
+import 'package:tidy/features/settings/presentation/sections/drives_section.dart';
+import 'package:tidy/features/settings/presentation/sections/touch_id_section.dart';
 import 'package:tidy/features/settings/presentation/widgets/settings_rail.dart';
 
 /// Settings, as two panes: the sections down the left, the chosen one's
@@ -118,6 +121,9 @@ class _SettingsPageState extends State<SettingsPage> {
     SettingsSection.clipboard => ClipboardSection(settings: settings),
     SettingsSection.network => NetworkSection(settings: settings),
     SettingsSection.aiUsage => AiUsageSection(settings: settings),
+    SettingsSection.cleaning => CleaningSection(settings: settings),
+    SettingsSection.drives => DrivesSection(settings: settings),
+    SettingsSection.touchId => const TouchIdSection(),
     SettingsSection.history => const HistorySection(),
     SettingsSection.permissions => PermissionsSection(
       service: locator<FullDiskAccessService>(),

@@ -108,14 +108,11 @@ class _NetworkViewState extends State<_NetworkView>
           title: AppDestination.network.label,
           subtitle: AppDestination.network.blurb,
           scrollable: false,
+          busy: state.isLoading,
           actions: [
-            TextButton.icon(
-              onPressed:
-                  state.isLoading
-                      ? null
-                      : () => bloc.add(const LoadNetwork(refresh: true)),
-              icon: const Icon(AppIcons.refresh, size: 15),
-              label: const Text('Refresh'),
+            RefreshButton(
+              busy: state.isLoading,
+              onPressed: () => bloc.add(const LoadNetwork(refresh: true)),
             ),
           ],
           child:

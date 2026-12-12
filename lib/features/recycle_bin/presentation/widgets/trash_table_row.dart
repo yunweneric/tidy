@@ -24,7 +24,7 @@ class TrashTableLayout {
   static const int itemFlex = 4;
   static const int originFlex = 3;
 
-  static const double rowHeight = 54;
+  static const double rowHeight = 46;
   static const EdgeInsets rowPadding = EdgeInsets.symmetric(
     horizontal: AppSpacing.xl,
   );
@@ -154,13 +154,13 @@ class _TrashTableRowState extends State<TrashTableRow> {
     return Row(
       children: [
         Container(
-          width: 30,
-          height: 30,
+          width: 26,
+          height: 26,
           decoration: BoxDecoration(
             color: colors.surfaceRaised,
             borderRadius: AppRadii.mdAll,
           ),
-          child: Icon(_glyph(item.kind), size: 16, color: colors.textSecondary),
+          child: Icon(_glyph(item.kind), size: 14, color: colors.textSecondary),
         ),
         const SizedBox(width: AppSpacing.md),
         Expanded(

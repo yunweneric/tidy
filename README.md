@@ -16,7 +16,7 @@
 
 <p align="center"><a href="https://tidy.yunweneric.com"><img height="28" alt="Visit the landing page" src="https://img.shields.io/badge/Landing_page-tidy.yunweneric.com-8B79FF?style=for-the-badge&labelColor=1B1440" /></a>&nbsp;&nbsp;<a href="https://github.com/yunweneric/tidy/releases/latest"><img height="28" alt="Download for macOS" src="https://img.shields.io/badge/Download_for_macOS-1B1440?style=for-the-badge&logo=apple&logoColor=white" /></a></p>
 
-<p align="center"><img height="20" alt="Flutter" src="https://img.shields.io/badge/Flutter-3.38-02569B?style=flat-square&logo=flutter&logoColor=white" />&nbsp;<img height="20" alt="Dart" src="https://img.shields.io/badge/Dart-3.7-0175C2?style=flat-square&logo=dart&logoColor=white" />&nbsp;<img height="20" alt="Swift" src="https://img.shields.io/badge/Swift-AppKit-F05138?style=flat-square&logo=swift&logoColor=white" />&nbsp;<img height="20" alt="macOS 11 or later" src="https://img.shields.io/badge/macOS-11%2B-1B1440?style=flat-square&logo=apple&logoColor=white" />&nbsp;<a href="https://github.com/yunweneric/tidy/releases/latest"><img height="20" alt="Latest release" src="https://img.shields.io/github/v/release/yunweneric/tidy?style=flat-square&color=8B79FF" /></a>&nbsp;<a href="LICENSE"><img height="20" alt="GPL-3.0" src="https://img.shields.io/github/license/yunweneric/tidy?style=flat-square&color=8B79FF" /></a></p>
+<p align="center"><img height="20" alt="Flutter" src="https://img.shields.io/badge/Flutter-3.38-02569B?style=flat-square&logo=flutter&logoColor=white" />&nbsp;<img height="20" alt="Dart" src="https://img.shields.io/badge/Dart-3.7-0175C2?style=flat-square&logo=dart&logoColor=white" />&nbsp;<img height="20" alt="Swift" src="https://img.shields.io/badge/Swift-AppKit-F05138?style=flat-square&logo=swift&logoColor=white" />&nbsp;<img height="20" alt="macOS 12 or later" src="https://img.shields.io/badge/macOS-12%2B-1B1440?style=flat-square&logo=apple&logoColor=white" />&nbsp;<a href="https://github.com/yunweneric/tidy/releases/latest"><img height="20" alt="Latest release" src="https://img.shields.io/github/v/release/yunweneric/tidy?style=flat-square&color=8B79FF" /></a>&nbsp;<a href="LICENSE"><img height="20" alt="GPL-3.0" src="https://img.shields.io/github/license/yunweneric/tidy?style=flat-square&color=8B79FF" /></a></p>
 
 <br />
 
@@ -58,19 +58,75 @@ for the web from `lib/main_landing.dart`; see [The landing page](#the-landing-pa
 | **Dashboard** | A health score, live vitals, storage, and what Tidy has done | ✅ Built |
 | **Smart Care** | One pass over every built check — caches, logs, saved window state, Xcode and package-manager caches, leftovers, unused apps — reviewed in one place | ✅ Built |
 | **Clipboard** | Searchable copy history with pins, images and a `⌘⇧V` hotkey | ✅ Built |
-| **Performance** | Login items, background agents, macOS maintenance, running processes | ✅ Built |
+| **Performance** | Login items, background agents, running processes | ✅ Built |
+| **Optimize** | macOS upkeep: rebuild caches and indexes, flush DNS, thin snapshots | ✅ Built |
+| **Purge** | Build output in your projects — `node_modules`, `target`, `build`, `.dart_tool` — grouped per project; anything touched this week or tracked by git is left alone | ✅ Built |
+| **Installers** | DMG, PKG, ISO and XIP files (and zips holding an app) in Downloads, Desktop, Homebrew, Mail and Telegram | ✅ Built |
+| **Slim** | Removes the Intel code universal apps carry on Apple Silicon — on a copy, verified by code signing and Gatekeeper, original to the Trash | ✅ Built |
 | **Applications** | Uninstall apps and everything they left behind | ✅ Built |
 | **Recycle Bin** | Every trash on every volume, with working Put Back | ✅ Built |
 | **Network** | Live throughput per interface, and the history behind it | ✅ Built |
 | **AI Usage** | What Claude Code and Codex got through, at published API rates | ✅ Built |
-| **Space Lens** | A map of what is filling the disk, a folder at a time | ✅ Built |
+| **Space Lens** | A map of what is filling the disk, a folder at a time — home, Applications or any mounted drive | ✅ Built |
+| **NTFS Drives** | Read *and* write Windows-formatted drives: mount read-write, read-only, unmount, eject, repair, clear Windows hibernation, auto-mount on plug-in | ✅ Built |
 | **Protection** | Signatures and provenance for startup items, extensions and apps | ✅ Built |
-| **My Clutter** | Duplicates, similar photos, large and old files | ⏳ Planned |
+| **My Clutter** | Duplicates, large and old files, and forgotten downloads (similar photos still to come) | ✅ Built |
+| **All Tools** | Every scanner on its own — System Junk, Duplicates, Installers and the rest — without the module around it | ✅ Built |
 
 Planned modules are visible in the sidebar and say plainly that they are not
 built yet. None of them show a scan button that finds nothing — a cleaner
 reporting "0 threats found" from a scanner that does not exist is lying, and
 this app does not do that.
+
+**Protected paths.** Settings → Cleaning holds a list of paths no scan may
+ever offer for removal (`~` for home, `*` within a folder name, `**` across
+folders). It is applied once, in `ScanBloc`, so every scanner honours it.
+
+### Tidy and Mole
+
+Tidy covers what [Mole](https://github.com/tw93/mole) does on the command
+line, as pages: `mo clean` is Smart Care, `mo uninstall` Applications,
+`mo optimize` Optimize, `mo analyze` Space Lens, `mo status` the Dashboard,
+`mo purge` Purge, `mo installer` Installers, `mo slim` Slim, `mo history`
+Activity (with JSON export), `mo touchid` Settings → Touch ID for sudo, and
+`--whitelist` the protected paths, purge folders and the tasks Optimize's
+Run all skips (Settings → Cleaning). `--dry-run` is built in: every scan is
+reviewed before anything is removed, and Touch ID shows the exact
+`/etc/pam.d/sudo_local` it would write.
+
+Optimize's admin tasks (flush DNS, rebuild Spotlight, thin snapshots, run the
+periodic scripts, free memory) run through macOS's own administrator dialog;
+Run all asks once for all of them.
+
+### NTFS drives
+
+macOS mounts NTFS read-only. NTFS Drives remounts a drive through
+[ntfs-3g](https://github.com/tuxera/ntfs-3g) on [FUSE-T](https://www.fuse-t.org)
+so Finder can write to it — the approach of NTFSTool. FUSE-T runs file systems
+through a small local NFS server instead of a kernel extension, so there is
+nothing to allow in Recovery or Privacy & Security. Tidy installs none of it;
+the page shows the Homebrew commands until everything is present:
+
+```sh
+brew install --cask fuse-t
+brew install --cask macfuse            # only so the formula below installs
+brew tap gromgit/fuse && brew install gromgit/fuse/ntfs-3g-mac
+```
+
+Homebrew's ntfs-3g is linked against macFUSE, so Tidy keeps a copy of it
+retargeted at FUSE-T's library in `~/Library/Application Support/Tidy/ntfs/`
+and refreshes that copy when Homebrew updates ntfs-3g. macFUSE's extension
+never has to be approved: it is used only when FUSE-T is missing, or when the
+extension is already running.
+
+Mounting asks for the administrator password once. Unmount and Eject need no
+password, and clear the `._` files macOS's NFS client leaves next to files
+before the drive goes.
+
+Drives Windows left hibernated (or with Fast Startup on) are mounted read-only,
+since writing would corrupt the session Windows resumes into; the hibernation
+data can be removed explicitly. Settings → NTFS Drives holds auto-mount, open in
+Finder, notifications, Windows-safe file names and a never-auto-mount list.
 
 ## The menu bar
 
@@ -212,7 +268,7 @@ because that would be no verification at all.
 
 ## Requirements
 
-- macOS 11 or later
+- macOS 12 or later
 - Flutter — developed on **3.38.10**. Note `.fvmrc` pins `3.35.7`, which is not
   installed locally; either `fvm install 3.35.7` or update the pin.
 - **Not sandboxed, and cannot be.** It reads `/Applications` and `~/Library`,
@@ -262,11 +318,19 @@ Two: `dev` and `prod`. They are separate *installs* rather than two builds of
 one install, and that is the whole point — a debug session must not be able to
 touch the copy of Tidy you rely on.
 
+<p align="center">
+  <img src="macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_256.png" width="128" alt="Tidy's icon: a white T made of two rounded bars on a violet tile" />
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="macos/Runner/Assets.xcassets/AppIcon-dev.appiconset/app_icon_256.png" width="128" alt="Tidy Dev's icon: the same T on an amber tile, tagged DEV" />
+  <br />
+  <sub><b>Tidy</b> (prod) &nbsp;·&nbsp; <b>Tidy Dev</b></sub>
+</p>
+
 | | `dev` | `prod` |
 |---|---|---|
 | Name | Tidy Dev | Tidy |
 | Bundle id | `com.yunweneric.tidy.dev` | `com.yunweneric.tidy` |
-| Icon | Amber tile | Violet tile |
+| Icon | Amber tile, tagged DEV | Violet tile |
 | Support folder | `~/Library/Application Support/Tidy Dev` | `…/Tidy` |
 | Xcode configurations | `Debug-dev`, `Profile-dev`, `Release-dev` | `Debug-prod`, … |
 
@@ -306,8 +370,11 @@ Where the pieces live:
 - **Swift** — `AppSupport.directoryName` derives the folder from the bundle id's
   `.dev` suffix, so both Flutter engines and the native clipboard store land in
   the same place as Dart.
-- **The icon** — `python3 scripts/generate_icons.py` renders both. Same mark,
-  same grid, one different gradient; the dev macOS set is written straight into
+- **The icon** — `python3 scripts/generate_icons.py` renders both. The mark is a
+  "T" made of two rounded bars; dev swaps the violet for amber and adds a "DEV"
+  tag above 64px. Run `dart run flutter_launcher_icons` and
+  `dart run flutter_native_splash:create` afterwards to fan prod out to the other
+  platforms. The dev macOS set is written straight into
   `macos/Runner/Assets.xcassets/AppIcon-dev.appiconset` because
   `flutter_launcher_icons` only knows about one icon per platform.
 

@@ -109,6 +109,27 @@ class PerformanceBridge {
     }
   }
 
+  /// Runs several tasks; the administrator ones share one password prompt.
+  /// One result per id, in order, each carrying its `id`.
+  static Future<List<Map<String, dynamic>>> runMaintenanceTasks(
+    List<String> ids,
+  ) async {
+    try {
+      final result = await _channel.invokeListMethod<dynamic>(
+        'runMaintenanceTasks',
+        {'ids': ids},
+      );
+      if (result == null) return const [];
+      return result.map((raw) => (raw as Map).cast<String, dynamic>()).toList();
+    } catch (e) {
+      AppLog.performance.failed('run maintenance tasks', e);
+      return [
+        for (final id in ids)
+          {'id': id, 'ok': false, 'message': 'That task could not be run. $e'},
+      ];
+    }
+  }
+
   // ─── Settings ─────────────────────────────────────────────────────────────
 
   /// Opens System Settings → General → Login Items & Extensions.

@@ -41,3 +41,12 @@
 - Find duplicates honestly. Hardlinks and APFS clones are byte-identical and cost nothing to keep, so they are listed, marked as sharing their storage and counted as zero rather than inflating the total. Every set keeps its oldest copy and leaves it off the list, so nothing in the UI can remove the last copy of a file. ([`de904c9`](https://github.com/yunweneric/tidy/commit/de904c9))
 - Share the coverage note between Smart Care and My Clutter, with a built/pending ratio and a clock rather than a cross for what has not shipped. ([`de904c9`](https://github.com/yunweneric/tidy/commit/de904c9))
 - Stop module pages overflowing when a tall banner sits above the scan hero; the hero scrolls instead. ([`de904c9`](https://github.com/yunweneric/tidy/commit/de904c9))
+- Add Optimize, Purge, Installers, Slim and NTFS Drives, with Settings for cleaning, NTFS drives and Touch ID for sudo, and protected paths every scan honours. ([`8cceef7`](https://github.com/yunweneric/tidy/commit/8cceef7))
+- Redesign the app logo for prod and dev, and the menu bar popovers in the manner of Control Center. ([`923b3db`](https://github.com/yunweneric/tidy/commit/923b3db), [`819f568`](https://github.com/yunweneric/tidy/commit/819f568))
+- Explain privacy blocks instead of calling drives hibernated. ([`a6a90ff`](https://github.com/yunweneric/tidy/commit/a6a90ff))
+- Write to NTFS through FUSE-T, no kernel extension needed. ([`108226c`](https://github.com/yunweneric/tidy/commit/108226c))
+- Build All Tools: every scanner on its own, opened on the shared scan view.
+- Show progress for long actions — scan cleaning, and emptying, deleting from and restoring from the Recycle Bin — and spin Refresh while it works. Require macOS 12.
+- Start in the background: the main window no longer opens at launch, and the menu bar icons carry on without it.
+- Show the exact moment a limit resets, not only a countdown, in the popover, on the AI Usage page and in the menu bar tooltip.
+- Show the weekly percentage on the AI menu bar item beside the session's, and read Codex's weekly window.

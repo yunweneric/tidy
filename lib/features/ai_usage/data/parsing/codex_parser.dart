@@ -135,7 +135,25 @@ class CodexParser {
     final resets = primary['resets_at'];
     if (used is! num || window is! num || resets is! num) return null;
 
+    // The second window, when there is one, is the weekly allowance.
+    final secondary = limits['secondary'];
+    double? weeklyPercent;
+    DateTime? weeklyResetsAt;
+    if (secondary is Map) {
+      final weekUsed = secondary['used_percent'];
+      final weekResets = secondary['resets_at'];
+      if (weekUsed is num && weekResets is num) {
+        weeklyPercent = weekUsed.toDouble();
+        weeklyResetsAt =
+            DateTime.fromMillisecondsSinceEpoch(
+              weekResets.toInt() * 1000,
+            ).toLocal();
+      }
+    }
+
     return ProviderRateLimit(
+      weeklyPercent: weeklyPercent,
+      weeklyResetsAt: weeklyResetsAt,
       usedPercent: used.toDouble(),
       windowMinutes: window.toInt(),
       resetsAt:

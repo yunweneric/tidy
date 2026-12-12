@@ -23,7 +23,7 @@ class ClipboardTableLayout {
 
   static const int contentFlex = 5;
 
-  static const double rowHeight = 56;
+  static const double rowHeight = 48;
   static const EdgeInsets rowPadding = EdgeInsets.symmetric(
     horizontal: AppSpacing.xl,
   );

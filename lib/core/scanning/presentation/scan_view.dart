@@ -17,6 +17,9 @@ import 'package:tidy/core/widgets/gradient_button.dart';
 import 'package:tidy/core/widgets/module_scaffold.dart';
 import 'package:tidy/core/widgets/permission_banner.dart';
 import 'package:tidy/core/widgets/tidy_card.dart';
+import 'package:tidy/core/widgets/animated_bytes.dart';
+import 'package:tidy/core/widgets/gauge_ring.dart';
+import 'package:tidy/core/widgets/task_progress.dart';
 
 /// A complete module page, driven entirely by a [ScanBloc].
 ///
@@ -61,6 +64,11 @@ class ScanView extends StatelessWidget {
           title: focused?.title ?? title,
           subtitle: focused?.detail ?? subtitle,
           scrollable: false,
+          busy: state.isBusy,
+          progress:
+              state.phase == ScanPhase.cleaning
+                  ? state.removal?.fraction
+                  : state.fraction,
           banner: _banner(context, state),
           actions: [
             if (focused != null)
@@ -189,16 +197,7 @@ class ScanView extends StatelessWidget {
 
       case ScanPhase.cleaning:
         return _FitOrScroll(
-          child: ScanHero(
-            headline: 'Removing…',
-            message:
-                'Moving ${state.selectedCount} item'
-                '${state.selectedCount == 1 ? '' : 's'} to the Trash.',
-            icon: bloc.module.icon,
-            scanning: true,
-            actionLabel: 'Removing…',
-            onAction: null,
-          ),
+          child: _RemovingView(removal: state.removal, icon: bloc.module.icon),
         );
 
       case ScanPhase.finished:
@@ -474,5 +473,140 @@ class _CleanBar extends StatelessWidget {
     }
     if (anySelected && anyUnselected) return null;
     return anySelected;
+  }
+}
+
+/// The cleaning screen: a removal you can watch happen.
+///
+/// Everything on it is real — the ring is the share of paths dealt with, the
+/// figure in it is the bytes that have actually gone, and the list underneath
+/// is the names of what just went, newest first.
+class _RemovingView extends StatelessWidget {
+  const _RemovingView({required this.removal, required this.icon});
+
+  final ScanRemoval? removal;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final motion = context.motion;
+    final r = removal;
+    final ring = context.layout.scanRing;
+    final verb = (r?.toTrash ?? true) ? 'Moving to the Trash' : 'Deleting';
+
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 520),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const SizedBox(height: AppSpacing.xl),
+            TweenAnimationBuilder<double>(
+              tween: Tween(end: r?.fraction ?? 0),
+              duration: motion.normal,
+              curve: motion.standard,
+              builder:
+                  (context, value, _) => GaugeRing(
+                    progress: r == null ? null : value,
+                    size: ring,
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          AnimatedBytes(
+                            bytes: r?.bytesDone ?? 0,
+                            valueStyle: context.text.displayL,
+                          ),
+                          const SizedBox(height: AppSpacing.xxs),
+                          Text(
+                            r == null || r.bytesTotal == 0
+                                ? 'removed'
+                                : 'of ${formatBytes(r.bytesTotal)}',
+                            style: context.text.bodyS.copyWith(
+                              color: colors.textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+            ),
+            const SizedBox(height: AppSpacing.xl),
+            Text('$verb…', style: context.text.titleM),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              r == null
+                  ? 'Starting…'
+                  : '${r.completed} of ${r.total} '
+                      'item${r.total == 1 ? '' : 's'} done',
+              style: context.text.bodyM.copyWith(
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xl),
+            TidyCard(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Spinner(size: 12, color: colors.accent),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Text(
+                          r?.current ?? 'Finishing up…',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.text.bodyM.copyWith(
+                            color: colors.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  Divider(height: 1, color: colors.border),
+                  const SizedBox(height: AppSpacing.sm),
+                  for (var i = 0; i < ScanRemoval.recentLimit; i++)
+                    SizedBox(
+                      height: 22,
+                      child:
+                          r != null && i < r.recent.length
+                              ? AnimatedOpacity(
+                                key: ValueKey('${r.recent[i]}#$i'),
+                                opacity:
+                                    1 - (i / ScanRemoval.recentLimit) * 0.75,
+                                duration: motion.fast,
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      AppIcons.check,
+                                      size: 12,
+                                      color: colors.safe,
+                                    ),
+                                    const SizedBox(width: AppSpacing.sm),
+                                    Expanded(
+                                      child: Text(
+                                        r.recent[i],
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: context.text.bodyS,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              )
+                              : null,
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xl),
+          ],
+        ),
+      ),
+    );
   }
 }

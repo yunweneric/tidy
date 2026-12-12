@@ -97,15 +97,12 @@ class _DashboardViewState extends State<_DashboardView> {
           title: AppDestination.dashboard.label,
           subtitle: AppDestination.dashboard.blurb,
           actions: [
-            TextButton.icon(
-              onPressed:
-                  state.refreshing
-                      ? null
-                      : () => bloc.add(const RefreshDashboard()),
-              icon: Icon(AppIcons.refresh, size: 17),
-              label: Text(state.refreshing ? 'Refreshing…' : 'Refresh'),
+            RefreshButton(
+              busy: state.refreshing,
+              onPressed: () => bloc.add(const RefreshDashboard()),
             ),
           ],
+          busy: state.refreshing,
           banner:
               state.fullDiskAccess == false
                   ? PermissionBanner(
