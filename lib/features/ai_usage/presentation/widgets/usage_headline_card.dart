@@ -298,7 +298,9 @@ class _WindowRow extends StatelessWidget {
           : '$source Rolls with the clock.';
     }
     if (left == Duration.zero) return '$source This window has closed.';
-    return '$source ${formatCountdown(left)} left.';
+    final at = window.resetsAt;
+    final when = at == null ? '' : ' Resets ${formatResetTime(at)}.';
+    return '$source ${formatCountdown(left)} left.$when';
   }
 }
 

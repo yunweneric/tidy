@@ -47,3 +47,6 @@
 - Write to NTFS through FUSE-T, no kernel extension needed. ([`108226c`](https://github.com/yunweneric/tidy/commit/108226c))
 - Build All Tools: every scanner on its own, opened on the shared scan view.
 - Show progress for long actions — scan cleaning, and emptying, deleting from and restoring from the Recycle Bin — and spin Refresh while it works. Require macOS 12.
+- Start in the background: the main window no longer opens at launch, and the menu bar icons carry on without it.
+- Show the exact moment a limit resets, not only a countdown, in the popover, on the AI Usage page and in the menu bar tooltip.
+- Show the weekly percentage on the AI menu bar item beside the session's, and read Codex's weekly window.

@@ -50,6 +50,13 @@ struct AiProviderReadout {
   var blockStartsAt: Date?
   var windowMinutes: Int?
 
+  /// When the session window `usedPercent` describes rolls over.
+  var sessionResetsAt: Date?
+
+  /// The provider's published weekly reading, 0–100, and when it resets.
+  var weeklyPercent: Double?
+  var weeklyResetsAt: Date?
+
   /// True where the share is a share of an allowance somebody published.
   var isMeasured: Bool { usedPercent != nil }
 
@@ -82,6 +89,13 @@ struct AiProviderReadout {
       readout.blockStartsAt = AiUsageSummary.date(from: stamp)
     }
     readout.windowMinutes = map["window_minutes"] as? Int
+    if let stamp = map["session_resets_at"] as? String {
+      readout.sessionResetsAt = AiUsageSummary.date(from: stamp)
+    }
+    readout.weeklyPercent = map["weekly_percent"] as? Double
+    if let stamp = map["weekly_resets_at"] as? String {
+      readout.weeklyResetsAt = AiUsageSummary.date(from: stamp)
+    }
     return readout
   }
 }

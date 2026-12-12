@@ -16,7 +16,7 @@ import 'package:tidy/features/ai_usage/data/parsing/file_usage.dart';
 class AiUsageCache {
   AiUsageCache({File? file}) : _override = file;
 
-  static const int _version = 1;
+  static const int _version = 2;
 
   final File? _override;
   File? _file;

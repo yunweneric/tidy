@@ -43,6 +43,13 @@ class MainFlutterWindow: NSWindow, NSWindowDelegate {
     // Closing hides the window instead — see `windowShouldClose`.
     self.delegate = self
 
+    // Tidy starts in the background: the status items are the app until the
+    // user asks for the window (Dock icon, "Open Tidy", or a popover link).
+    // The nib says `visibleAtLaunch="NO"`; this keeps macOS's own state
+    // restoration from putting the window back because it was open last time.
+    self.isRestorable = false
+    self.orderOut(nil)
+
     RegisterGeneratedPlugins(registry: flutterViewController)
     SystemChannel.register(with: flutterViewController.engine.binaryMessenger)
     // Only the main window: the menu-bar popover shows metrics, not launchd

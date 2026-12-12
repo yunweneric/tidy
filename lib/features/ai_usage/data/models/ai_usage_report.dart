@@ -97,6 +97,8 @@ class ProviderRateLimit {
     required this.resetsAt,
     required this.observedAt,
     this.planType,
+    this.weeklyPercent,
+    this.weeklyResetsAt,
   });
 
   final double usedPercent;
@@ -114,6 +116,17 @@ class ProviderRateLimit {
 
   final String? planType;
 
+  /// The longer window Codex publishes beside the primary one, 0–100 — the
+  /// weekly allowance. Null when the log carried no second window.
+  final double? weeklyPercent;
+  final DateTime? weeklyResetsAt;
+
+  /// The weekly reading, but only while it still describes the week we are in.
+  bool weeklyIsStaleAt(DateTime now) {
+    final at = weeklyResetsAt;
+    return weeklyPercent == null || at == null || !at.isAfter(now);
+  }
+
   Duration get window => Duration(minutes: windowMinutes);
 
   /// The window this reading describes has already rolled over.
@@ -129,6 +142,9 @@ class ProviderRateLimit {
     'resets_at': resetsAt.toIso8601String(),
     'observed_at': observedAt.toIso8601String(),
     'plan_type': planType,
+    if (weeklyPercent != null) 'weekly_percent': weeklyPercent,
+    if (weeklyResetsAt != null)
+      'weekly_resets_at': weeklyResetsAt!.toIso8601String(),
   };
 
   static ProviderRateLimit? fromJson(Map<dynamic, dynamic> json) {
@@ -146,6 +162,11 @@ class ProviderRateLimit {
       resetsAt: resetsAt,
       observedAt: observedAt,
       planType: json['plan_type'] as String?,
+      weeklyPercent:
+          json['weekly_percent'] is num
+              ? (json['weekly_percent'] as num).toDouble()
+              : null,
+      weeklyResetsAt: DateTime.tryParse('${json['weekly_resets_at']}'),
     );
   }
 }
